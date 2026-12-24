@@ -1,0 +1,47 @@
+name: Look at the film takes
+on:
+  push:
+    branches: [film-source]
+permissions: {}
+jobs:
+  # Runs outside software, so it may only read
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg && pip install -q faster-whisper==1.1.1 pillow
+      - run: |
+          mkdir out
+          while read -r name url; do
+            curl -fsSL "$url" -o "$name.src" || continue
+            ffmpeg -nostdin -v error -y -i "$name.src" -vf "scale=-2:720" -c:v libx264 -crf 25 -preset slow -pix_fmt yuv420p -c:a aac -b:a 112k -movflags +faststart "out/$name.mp4"
+            ffmpeg -nostdin -v error -y -ss 1.5 -i "$name.src" -frames:v 1 -vf "scale=-2:720" -q:v 4 "out/$name.jpg"
+            ffmpeg -nostdin -v error -y -i "$name.src" -vf "fps=1,scale=480:-2,tile=5x6" -frames:v 1 -q:v 4 "out/$name-sheet.jpg"
+            ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height -of json "$name.src" > "out/$name.json"
+            python3 look.py "$name" > "out/$name.txt" 2>&1 || true
+          done < takes.txt
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: film
+          path: out
+  # Installs nothing, so it may write, and only to the branch called film
+  keep:
+    needs: look
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: film
+          path: out
+      - run: |
+          cd out && git init -q -b film && git add .
+          git -c user.name=film -c user.email=film@users.noreply.github.com commit -qm "Film takes"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" film
