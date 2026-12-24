@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Creative XR Labs | AI you can put your hands on</title>
-<meta name="description" content="Three working AI instruments that run on your own device: one learns to read your drawings, one grows structures, one learns a picture from nothing. We build tools like these to order.">
+<meta name="description" content="Four working AI instruments that run on your own device. One reads your drawings, two grow structures, one learns a picture from nothing. We build tools like these to order.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; base-uri 'none'; form-action 'self' mailto:">
 <link rel="canonical" href="https://creativexrlabs.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Creative XR Labs: AI you can put your hands on">
-<meta property="og:description" content="Three working AI instruments that run on your own device. Draw, load, watch them think.">
+<meta property="og:description" content="Four working AI instruments that run on your own device. Draw, load, watch them think.">
 <meta property="og:url" content="https://creativexrlabs.com/">
 <meta name="theme-color" content="#0b0d10">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -17,20 +17,22 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&amp;display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="space.css">
 <script src="app.js" defer></script>
+<script src="space.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#sketch">Skip to the instruments</a>
 <header class="top">
   <a class="mark" href="#home">Creative XR Labs</a>
-  <nav aria-label="Main"><a href="#sketch">Sketch</a><a href="#form">Form</a><a href="#memory">Memory</a><a class="ask" href="#enquire">Start a project</a></nav>
+  <nav aria-label="Main"><a href="#sketch">Sketch</a><a href="#form">Form</a><a href="#space">Space</a><a href="#memory">Memory</a><a class="ask" href="#enquire">Start a project</a></nav>
 </header>
 <main>
 <section class="hero" id="home">
   <canvas id="field" aria-hidden="true"></canvas>
   <div class="hero-text">
     <h1>AI you can put your hands on.</h1>
-    <p>Three working instruments wait below. They run on your own device, and nothing you draw or open leaves it. We build tools like these to order.</p>
+    <p>Four working instruments wait below. They run on your own device, and nothing you draw or open leaves it. We build tools like these to order.</p>
     <a class="btn" href="#sketch">Try the first one</a>
   </div>
 </section>
@@ -40,7 +42,7 @@
     <h2>Sketch</h2>
     <p class="lead">This neural network did not exist until you scrolled here. It is teaching itself from shapes it draws on its own.</p>
     <p>Draw a circle, square, triangle, star, heart, spiral, lightning bolt or infinity sign. It has never seen your handwriting.</p>
-    <p class="use">The same approach reads gauges, sorts parts and spots defects, trained on your cases instead of ours.</p>
+    <p class="use">The same approach can be trained to read gauges, sort parts or spot defects, using your cases instead of ours.</p>
   </div>
   <div class="stage">
     <div class="pad"><canvas id="pad" width="640" height="640" role="img" aria-label="Drawing area. Use the example button if you cannot draw here."></canvas><p class="hint" id="pad-hint">Draw here</p></div>
@@ -56,9 +58,9 @@
 <section class="tool flip" id="form">
   <div class="say">
     <h2>Form</h2>
-    <p class="lead">Drag the orange load. The software removes every scrap of material that is not doing any work.</p>
+    <p class="lead">Drag the orange load. The software strips away the material that does the least work.</p>
     <p>It solves the forces across 3,200 small squares, moves material to where the strain is, and repeats. Nobody drew the shape you end up with.</p>
-    <p class="use">This is how lighter brackets, frames and printed parts are designed.</p>
+    <p class="use">Engineers use the same idea to design lighter brackets, frames and printed parts. This one is a simplified demonstration.</p>
   </div>
   <div class="stage wide">
     <canvas id="truss" width="880" height="500" tabindex="0" role="application" aria-label="Structure. Move the load with the arrow keys."></canvas>
@@ -67,6 +69,19 @@
       <p class="read" id="form-read">as stiff as a plain sheet of the same weight</p>
       <div class="row"><button id="bridge" aria-pressed="true">Bridge</button><button id="bracket" aria-pressed="false">Wall bracket</button></div>
     </div>
+  </div>
+</section>
+
+<section class="space" id="space">
+  <canvas id="room" tabindex="0" role="application" aria-label="A bridge in three dimensions. Move the load with the left and right arrow keys."></canvas>
+  <div class="say">
+    <h2>Space</h2>
+    <p class="lead">Now walk around it. The same solver, given depth, grows a bridge you can stand beside at full size.</p>
+    <p>Drag to turn it. Tap the structure to move the load, and it regrows while you watch.</p>
+    <p class="big"><span id="room-gain">1.0</span>&times;</p>
+    <p class="read">as stiff as a plain sheet of the same weight</p>
+    <div class="row"><button id="enter-vr" hidden>Enter in my headset</button><button id="enter-ar" hidden>Place it in my room</button></div>
+    <p class="read" id="room-note">Open this page in a headset browser or an Android phone to step inside.</p>
   </div>
 </section>
 

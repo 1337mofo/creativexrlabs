@@ -1,0 +1,27 @@
+name: Look at the site in a real browser
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright lighthouse && npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8080 >/dev/null 2>&1 &
+          sleep 2
+          node .github/check.mjs
+          export CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for f in mobile desktop; do
+            npx lighthouse http://localhost:8080/ $([ $f = desktop ] && echo --preset=desktop) --chrome-flags="--headless=new --no-sandbox" --output=json --output-path=lh.json --quiet || continue
+            jq '{scores: (.categories | map_values(.score)), weak: [.audits[] | select(.score != null and .score < 0.9) | {id, value: .displayValue}]}' lh.json > proof/lighthouse-$f.json
+          done
+      - if: always()
+        run: |
+          mkdir -p proof && cd proof && date > when.txt && git init -q -b proof && git add .
+          git -c user.name=check -c user.email=check@users.noreply.github.com commit -qm "Pictures and scores for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" proof

@@ -1,0 +1,8 @@
+.space { position: relative; min-height: min(100svh, 62rem); display: flex; align-items: flex-end; padding: clamp(4rem, 10vh, 8rem) var(--pad); overflow: hidden; }
+#room { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+#room:active { cursor: grabbing; }
+#room:focus-visible { outline-offset: -4px; }
+.space .say { position: relative; pointer-events: none; }
+.space .say button { pointer-events: auto; }
+.space .big { color: var(--hot); }
+@media (max-width: 1000px) { .space { min-height: 100svh; } }
