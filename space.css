@@ -4,5 +4,6 @@
 #room:focus-visible { outline-offset: -4px; }
 .space .say { position: relative; pointer-events: none; }
 .space .say button { pointer-events: auto; }
+.space .row, .space .read { max-width: 26rem; }
 .space .big { color: var(--hot); }
 @media (max-width: 1000px) { .space { min-height: 100svh; } }

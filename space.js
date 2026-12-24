@@ -2,7 +2,9 @@
 /* Space: a structure grown by the same solver as Form, given depth, on screen or in a headset */
 (() => {
   const el = id => document.getElementById(id), cv = el('room'), gl = cv.getContext('webgl', { antialias: true, alpha: true });
-  if (!gl) return;
+  const sorry = why => { el('room-note').hidden = false; el('room-note').textContent = why; };
+  if (!gl) { for (const n of ['room-gain', 'turn-left', 'turn-right']) el(n).hidden = true; sorry('This device cannot show the 3D view. Form, above, shows the same structure.'); return; }
+  cv.addEventListener('webglcontextlost', () => sorry('The 3D view stopped. Reload the page to bring it back.'));
   const NX = 80, NY = 40, Q = 3, M = 2, W = (NX + 2 * M) * Q + 1, H = (NY + 2 * M) * Q + 1, TAN = Math.tan(Math.PI / 9);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const prog = (v, f) => {
@@ -58,7 +60,7 @@
     }
     for (let r = 0; r < 3; r++) { tmp.set(goal); for (let a = W; a < W * (H - 1); a++) goal[a] = (tmp[a] * 2 + tmp[a - 1] + tmp[a + 1] + tmp[a - W] + tmp[a + W]) / 6; }
     for (let a = 0; a < W * H; a++) goal[a] = Math.min(1, (goal[a] - 0.36) / 0.4);
-    stir = 90; el('room-gain').textContent = gain.toFixed(1);
+    stir = 90; el('room-gain').textContent = gain >= 1 ? gain.toFixed(1) + '×' : 'Growing'; el('room-read').hidden = gain < 1;
   };
   const settle = () => {
     if (!stir) return;
@@ -83,22 +85,23 @@
   };
 
   // On screen
-  let yaw = -0.6, pitch = 0.2, grab = null, seen = false, raf = 0, xr = null, last = 0;
+  let yaw = -0.6, pitch = 0.2, grab = null, seen = false, raf = 0, xr = null, last = 0, flow = 0, turn = 0;
   const I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   const view = () => {
     const b = cv.getBoundingClientRect(), asp = b.width / b.height, [cy, sy, cx, sx] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
-    return { b, asp, d: Math.max(2.9, 3.3 / asp), off: asp > 1.1 ? [0.26, 0.08] : [0, 0.36], R: [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy] };
+    return { b, asp, d: Math.max(3.5, 3.3 / asp), off: b.width > 1000 && asp > 1.1 ? [0.28, 0.12] : [0, 0.56], R: [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy] };
   };
   const back = (R, v) => [0, 3, 6].map(i => R[i] * v[0] + R[i + 1] * v[1] + R[i + 2] * v[2]);
   const tick = ms => {
     raf = 0; if (!seen || xr) return;
-    if (!calm && !grab) yaw += Math.min(0.05, (ms - last) / 1000) * 0.12;
-    last = ms;
+    const dt = Math.min(0.05, (ms - last) / 1000), quiet = calm || document.documentElement.classList.contains('still'); last = ms;
+    if (!quiet) { flow += dt; if (!grab) yaw += dt * 0.12; }
+    if (turn) { const s = turn * Math.min(1, dt * 6); yaw += s; turn -= s; }
     const { b, asp, d, off, R } = view(), k = Math.min(devicePixelRatio || 1, 2), cw = Math.round(b.width * k), ch = Math.round(b.height * k);
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
     settle(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cw, ch); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const P = [1 / (TAN * asp), 0, 0, 0, 0, 1 / TAN, 0, 0, -off[0], -off[1], -1.01, -1, 0, 0, -0.1, 0], V = [R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, 0, 0, -d, 1];
-    scene(mul(P, V), I, back(R, [0, 0, d]), ms / 1000, ch / (2 * TAN), true);
+    scene(mul(P, V), I, back(R, [0, 0, d]), flow, ch / (2 * TAN), true);
     raf = requestAnimationFrame(tick);
   };
   const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
@@ -112,6 +115,7 @@
     if (grab && grab.far <= 6) { const { b, asp, d, off, R } = view(), x = (e.clientX - b.left) / b.width * 2 - 1 - off[0], y = 1 - (e.clientY - b.top) / b.height * 2 - off[1]; hit(back(R, [0, 0, d]), back(R, [x * TAN * asp, y * TAN, -1])); }
     grab = null;
   });
+  el('turn-left').onclick = () => { turn -= 0.6; }; el('turn-right').onclick = () => { turn += 0.6; };
   cv.addEventListener('pointercancel', () => { grab = null; });
   cv.addEventListener('keydown', e => { const k = { ArrowLeft: -0.06, ArrowRight: 0.06 }[e.key]; if (k) { e.preventDefault(); place(load[0] + k, load[1]); } });
   new IntersectionObserver(es => {
@@ -123,6 +127,9 @@
   // In a headset, or placed in the room through a phone
   const enter = async mode => {
     const s = await navigator.xr.requestSession(mode, { optionalFeatures: ['local-floor'] });
+    try { await begin(s, mode); } catch (e) { await s.end().catch(() => {}); throw e; }
+  };
+  const begin = async (s, mode) => {
     await gl.makeXRCompatible(); s.updateRenderState({ baseLayer: new XRWebGLLayer(s, gl) });
     let low = 0; const ref = await s.requestReferenceSpace('local-floor').catch(() => { low = -1.5; return s.requestReferenceSpace('local'); });
     const vr = mode === 'immersive-vr', k = vr ? 4 : 0.5, T = vr ? [0, 2 + low, -5] : [0, 0.25 + low, -1.6];
@@ -139,7 +146,7 @@
   const offer = (mode, id) => navigator.xr?.isSessionSupported(mode).then(ok => {
     if (!ok) return;
     el(id).hidden = false; el('room-note').hidden = true;
-    el(id).onclick = () => enter(mode).catch(() => { el('room-note').hidden = false; el('room-note').textContent = 'The headset view could not start on this device.'; });
+    el(id).onclick = () => enter(mode).catch(() => sorry('The headset view could not start on this device.'));
   }).catch(() => {});
   offer('immersive-vr', 'enter-vr'); offer('immersive-ar', 'enter-ar');
 })();

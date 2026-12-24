@@ -8,11 +8,18 @@ const seed = () => Math.floor(Math.random() * 1e9);
 // Calls back with true or false as an element enters or leaves the screen
 const watch = (el, fn, margin = '0px') => new IntersectionObserver(es => fn(es[es.length - 1].isIntersecting), { rootMargin: margin }).observe(el);
 
+// One choice stops the moving background and the turning bridge
+const still = () => document.documentElement.classList.contains('still');
+document.querySelectorAll('.pause').forEach((b, _, all) => b.addEventListener('click', () => {
+  document.documentElement.classList.toggle('still');
+  all.forEach(o => { o.textContent = still() ? 'Resume motion' : 'Pause motion'; });
+}));
+
 /* The field of light behind the headline */
 (() => {
   const cv = $('field'), gl = cv.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true });
   if (!gl) return;
-  const N = innerWidth < 700 ? 13000 : 26000, T = Math.PI * 2, R = Math.random;
+  const N = innerWidth < 700 ? 18000 : 40000, T = Math.PI * 2, R = Math.random;
   const forms = [
     // a headset: rounded visor, two lenses and a strap
     i => {
@@ -52,10 +59,10 @@ const watch = (el, fn, margin = '0px') => new IntersectionObserver(es => fn(es[e
       vec2 v = (q - ptr) * vec2(asp, 1.); float l = length(v);
       q += normalize(v + 1e-4) * vec2(1. / asp, 1.) * .13 * exp(-l * l * 14.);
       gl_Position = vec4(q, 0., 1.);
-      gl_PointSize = dpr * (r > .985 ? 4.6 : 1.1 + r * 1.3) * 4. / d;
+      gl_PointSize = dpr * (r > .985 ? 5. : 1.3 + r * 1.5) * 4. / d;
       float near = clamp((p.z + 1.3) / 2.4, 0., 1.);
       vec3 cool = vec3(.36, .47, .66), warm = vec3(1., .35, .12), pale = vec3(.96, .93, .86);
-      c = vec4(mix(mix(cool, pale, near), warm, step(.74, r) * (.35 + .65 * near)), (.16 + .72 * near) * fade);
+      c = vec4(mix(mix(cool, pale, near), warm, step(.74, r) * (.35 + .65 * near)), (.24 + .74 * near) * fade);
     }`));
   gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `
     precision mediump float; varying vec4 c;
@@ -70,8 +77,8 @@ const watch = (el, fn, margin = '0px') => new IntersectionObserver(es => fn(es[e
   bind('r', rb, 1);
   const u = Object.fromEntries(['m', 't', 'dpr', 'fade', 'res', 'ptr', 'off', 'rot'].map(n => [n, U(n)]));
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  let ptr = [9, 9], aim = [9, 9], on = true, raf = 0, dpr = 1;
-  const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr; gl.viewport(0, 0, cv.width, cv.height); if (calm) draw(2600); };
+  let ptr = [9, 9], aim = [9, 9], on = true, raf = 0, dpr = 1, now = 2600;
+  const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr; gl.viewport(0, 0, cv.width, cv.height); if (calm || still()) draw(now); };
   function draw(ms) {
     const t = ms / 1000, cyc = t / 9, i = Math.floor(cyc) % 3, m = calm ? 0 : Math.max(0, (cyc % 1 - 0.68) / 0.32);
     bind('a', bufs[i], 3); bind('b', bufs[(i + 1) % 3], 3);
@@ -84,7 +91,7 @@ const watch = (el, fn, margin = '0px') => new IntersectionObserver(es => fn(es[e
     const wide = cv.width > cv.height; gl.uniform2f(u.off, wide ? 0.4 : 0, wide ? 0.12 : 0.42);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, N);
   }
-  const tick = ms => { draw(ms); raf = on ? requestAnimationFrame(tick) : 0; };
+  const tick = ms => { if (!still()) draw(now = ms); raf = on ? requestAnimationFrame(tick) : 0; };
   addEventListener('resize', size); size();
   $('home').addEventListener('pointermove', e => { const b = cv.getBoundingClientRect(); aim = [(e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2]; if (ptr[0] > 5) ptr = aim; });
   if (!calm) watch(cv, v => { on = v; if (v && !raf) raf = requestAnimationFrame(tick); });
@@ -94,20 +101,21 @@ const watch = (el, fn, margin = '0px') => new IntersectionObserver(es => fn(es[e
 (() => {
   const NAMES = ['circle', 'square', 'triangle', 'star', 'heart', 'spiral', 'lightning', 'infinity'];
   const cv = $('pad'), g = cv.getContext('2d'), bars = $('bars'), say = $('verdict'), read = $('sketch-read'), hint = $('pad-hint');
-  NAMES.forEach(n => { const li = document.createElement('li'); li.append(n, document.createElement('i')); bars.append(li); });
+  const rows = NAMES.map(n => { const [li, bar, pc] = ['li', 'i', 'b'].map(t => document.createElement(t)); li.append(n, bar, pc); bars.append(li); return { li, bar, pc }; });
+  const show = (r, v, top) => { r.li.className = top ? 'top1' : ''; r.bar.style.setProperty('--v', Math.max(0.01, v)); r.pc.textContent = Math.round(v * 100) + '%'; };
   const w = new Worker('lab.js');
-  let strokes = [], pen = null, ready = false, started = false;
+  let strokes = [], pen = null, finger = 0, film = 0, ready = false, started = false;
   const ink = () => {
     g.clearRect(0, 0, 640, 640); g.lineWidth = 15; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#0b0d10';
     for (const s of strokes) { g.beginPath(); s.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); if (s.length === 1) g.lineTo(s[0][0] + 0.1, s[0][1]); g.stroke(); }
     hint.hidden = strokes.length > 0;
   };
   const ask = () => { const s = strokes.filter(q => q.length > 2); if (s.length) w.postMessage({ strokes: s }); };
-  const clear = () => { strokes = []; ink(); [...bars.children].forEach(li => { li.className = ''; li.lastChild.style.setProperty('--v', 0.01); }); say.textContent = ready ? 'Ready when you are' : 'Learning'; };
+  const clear = () => { film++; pen = null; strokes = []; ink(); rows.forEach(r => show(r, 0)); say.textContent = ready ? 'Ready when you are' : 'Learning'; };
   const spot = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 640, (e.clientY - b.top) / b.height * 640]; };
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); if (strokes.fresh) clear(); pen = [spot(e)]; strokes.push(pen); ink(); });
-  cv.addEventListener('pointermove', e => { if (pen) { pen.push(spot(e)); ink(); } });
-  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { if (pen) { pen = null; ask(); } });
+  cv.addEventListener('pointerdown', e => { if (pen) return; cv.setPointerCapture(e.pointerId); if (strokes.fresh) clear(); finger = e.pointerId; pen = [spot(e)]; strokes.push(pen); ink(); });
+  cv.addEventListener('pointermove', e => { if (pen && e.pointerId === finger) { pen.push(spot(e)); ink(); } });
+  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (pen && e.pointerId === finger) { pen = null; ask(); } });
   const begin = () => w.postMessage({ start: 'sketch', seed: seed(), run: true });
   w.onmessage = ({ data: d }) => {
     if (d.seen) {
@@ -115,15 +123,16 @@ const watch = (el, fn, margin = '0px') => new IntersectionObserver(es => fn(es[e
       read.textContent = `${d.seen.toLocaleString('en')} shapes studied. Reads ${Math.round(d.score * 100)}% of new ones correctly.`;
       if (!strokes.length) say.textContent = ready ? 'Ready when you are' : 'Learning'; else ask();
     }
-    if (d.guess) {
+    if (d.guess && strokes.length) {
       const best = d.guess.indexOf(Math.max(...d.guess)), p = d.guess[best];
-      [...bars.children].forEach((li, i) => { li.className = i === best ? 'top1' : ''; li.lastChild.style.setProperty('--v', Math.max(0.01, d.guess[i])); });
-      const word = `${p > 0.85 ? 'That is' : 'Perhaps'} ${NAMES[best] === 'infinity' ? 'infinity' : NAMES[best] === 'lightning' ? 'lightning' : 'a ' + NAMES[best]}`;
+      rows.forEach((r, i) => show(r, d.guess[i], i === best));
+      const word = `${p > 0.85 ? 'Closest match:' : 'Not sure. Perhaps'} ${NAMES[best]}`;
       if (say.textContent !== word) say.textContent = word;
     }
-    if (d.example) {
+    if (d.example && !pen) {
+      const mine = ++film;
       const pts = d.example.map(([x, y]) => [320 + x * 190, 320 + y * 190]); let i = calm ? pts.length : 2;
-      const grow = () => { strokes = [pts.slice(0, i)]; strokes.fresh = true; ink(); if (i < pts.length) { i += 2; requestAnimationFrame(grow); } else ask(); };
+      const grow = () => { if (mine !== film) return; strokes = [pts.slice(0, i)]; strokes.fresh = true; ink(); if (i < pts.length) { i += 2; requestAnimationFrame(grow); } else ask(); };
       grow();
     }
   };
@@ -137,7 +146,7 @@ const watch = (el, fn, margin = '0px') => new IntersectionObserver(es => fn(es[e
 (() => {
   const NX = 80, NY = 40, S = 10, OX = 40, OY = 70, cv = $('truss'), g = cv.getContext('2d');
   const w = new Worker('lab.js'), skin = Object.assign(document.createElement('canvas'), { width: NX * 5, height: NY * 5 }), sg = skin.getContext('2d'), px = sg.createImageData(NX * 5, NY * 5);
-  let kind = 'bridge', load = [0.5, 0], x = null, drag = false, started = false;
+  let kind = 'bridge', load = [0.5, 0], x = null, drag = false, started = false, touched = false;
   const paint = () => {
     g.clearRect(0, 0, 880, 500); g.fillStyle = '#0b0d10'; g.fillRect(0, 0, 880, 500);
     if (x) {
@@ -154,17 +163,21 @@ const watch = (el, fn, margin = '0px') => new IntersectionObserver(es => fn(es[e
     g.fillStyle = '#6f7a8c';
     if (kind === 'bridge') { g.fillRect(OX - 14, OY + 400, 48, 14); g.fillRect(OX + 766, OY + 400, 48, 14); } else g.fillRect(OX - 16, OY, 14, 400);
     const lx = OX + load[0] * 800, ly = OY + load[1] * 400;
-    g.fillStyle = '#ff5a1f'; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx - 15, ly - 24); g.lineTo(lx - 5, ly - 24); g.lineTo(lx - 5, ly - 56); g.lineTo(lx + 5, ly - 56); g.lineTo(lx + 5, ly - 24); g.lineTo(lx + 15, ly - 24); g.fill();
-    g.beginPath(); g.arc(lx, ly, 9, 0, 7); g.fill();
+    g.fillStyle = '#ff5a1f'; g.beginPath(); g.moveTo(lx, ly); for (const [a, b] of [[-22, 30], [-8, 30], [-8, 64], [8, 64], [8, 30], [22, 30]]) g.lineTo(lx + a, ly - b); g.fill();
+    g.beginPath(); g.arc(lx, ly, 13, 0, 7); g.fill();
+    if (!touched) { g.font = '600 30px Archivo, Arial, sans-serif'; g.fillText('Drag me', lx + 36, ly - 30); }
   };
   const limit = () => { const b = kind === 'bridge'; load = [Math.max(b ? 0.08 : 0.35, Math.min(b ? 0.92 : 1, load[0])), Math.max(0, Math.min(b ? 0.8 : 1, load[1]))]; };
-  let due = 0;
-  const place = () => { limit(); paint(); if (!due) due = setTimeout(() => { due = 0; w.postMessage({ place: kind, lx: load[0], ly: load[1], run: true }); }, 90); };
+  // One request at a time, so that a slow phone never falls behind the finger
+  let busy = false, next = false;
+  const send = () => { busy = true; next = false; w.postMessage({ place: kind, lx: load[0], ly: load[1], run: true }); };
+  const place = () => { touched = true; limit(); paint(); $('print').disabled = true; if (busy) next = true; else send(); };
   w.onmessage = ({ data: d }) => {
-    if (due) return;
-    x = d.x; paint();
-    $('gain').textContent = d.gain.toFixed(1);
-    $('form-read').textContent = `as stiff as a plain sheet of the same weight, ${d.done ? 'after' : 'round'} ${d.iter}${d.done ? ' rounds' : ''}`;
+    busy = false; if (next) send();
+    const better = d.gain >= 1, note = `as stiff as a plain sheet of the same weight, ${d.done ? 'after' : 'round'} ${d.iter}${d.done ? ' rounds' : ''}`;
+    x = d.x; paint(); $('gain').textContent = better ? d.gain.toFixed(1) + '×' : 'Growing';
+    $('form-read').textContent = better ? note : `Round ${d.iter}. The first rounds are always weak. Watch it improve.`;
+    const over = d.done && !busy; $('print').disabled = !over; $('form-hear').textContent = over ? `Finished. ${d.gain.toFixed(1)} times ${note}.` : '';
   };
   const move = e => { const b = cv.getBoundingClientRect(); load = [((e.clientX - b.left) / b.width * 880 - OX) / 800, ((e.clientY - b.top) / b.height * 500 - OY) / 400]; place(); };
   cv.addEventListener('pointerdown', e => { drag = true; cv.setPointerCapture(e.pointerId); move(e); });
@@ -176,6 +189,10 @@ const watch = (el, fn, margin = '0px') => new IntersectionObserver(es => fn(es[e
   });
   const pick = (k, at) => () => { kind = k; load = at; for (const n of ['bridge', 'bracket']) $(n).setAttribute('aria-pressed', n === k); place(); };
   $('bridge').onclick = pick('bridge', [0.5, 0]); $('bracket').onclick = pick('bracket', [1, 0.5]);
+  $('print').onclick = () => {
+    const href = URL.createObjectURL(new Blob([printable(x, NX, NY)], { type: 'model/stl' }));
+    Object.assign(document.createElement('a'), { href, download: `creative-xr-labs-${kind}.stl` }).click(); setTimeout(() => URL.revokeObjectURL(href), 20000);
+  };
   paint();
   watch($('truss'), v => { if (v && !started) { started = true; w.postMessage({ start: 'form', nx: NX, ny: NY, run: true }); } });
 })();
@@ -219,12 +236,23 @@ const watch = (el, fn, margin = '0px') => new IntersectionObserver(es => fn(es[e
 })();
 
 /* Enquiries */
-$('ask').addEventListener('submit', e => {
-  e.preventDefault();
-  const f = e.target, note = $('ask-note');
-  const bad = [...f.elements].find(i => i.willValidate && !i.checkValidity());
-  if (bad) { note.textContent = bad.type === 'email' && bad.value ? 'That email address looks incomplete.' : 'Please fill in all three boxes.'; bad.focus(); return; }
-  const v = n => f.elements[n].value.trim();
-  location.href = `mailto:${ENQUIRIES_TO}?subject=${encodeURIComponent('Project enquiry from ' + v('name'))}&body=${encodeURIComponent(v('problem') + '\n\n' + v('name') + '\n' + v('email'))}`;
-  note.textContent = `Your email app should have opened with the message ready. Press send there. If nothing opened, write to ${ENQUIRIES_TO}.`;
-});
+(() => {
+  const f = $('ask'), note = $('ask-note'), v = n => f.elements[n].value.trim();
+  const ready = () => {
+    const bad = [...f.elements].find(i => i.willValidate && !i.checkValidity());
+    if (!bad) return true;
+    note.textContent = bad.type === 'email' && bad.value ? 'That email address looks incomplete.' : 'Please fill in your name, your email and what you would like to make.';
+    bad.focus(); return false;
+  };
+  const text = () => [v('problem'), v('name') + '\n' + v('email'), v('source') && 'Heard about you: ' + v('source')].filter(Boolean).join('\n\n');
+  f.addEventListener('submit', e => {
+    e.preventDefault(); if (!ready()) return;
+    location.href = `mailto:${ENQUIRIES_TO}?subject=${encodeURIComponent('Project enquiry from ' + v('name'))}&body=${encodeURIComponent(text())}`;
+    note.textContent = `Your email app should have opened with the message ready. Press send there. If nothing opened, copy the message and send it to ${ENQUIRIES_TO}.`;
+  });
+  $('ask-copy').onclick = async () => {
+    if (!ready()) return;
+    try { await navigator.clipboard.writeText(text()); note.textContent = `Copied. Paste it into an email to ${ENQUIRIES_TO}.`; }
+    catch { note.textContent = `Your browser did not allow copying. Please write to ${ENQUIRIES_TO}.`; }
+  };
+})();

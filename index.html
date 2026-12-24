@@ -4,20 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Creative XR Labs | AI you can put your hands on</title>
-<meta name="description" content="Four working AI instruments that run on your own device. One reads your drawings, two grow structures, one learns a picture from nothing. We build tools like these to order.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; base-uri 'none'; form-action 'self' mailto:">
+<meta name="description" content="Custom AI and 3D tools: design tools for people who make parts, and hands-on exhibits for museums and science centres. Try four working examples in your browser.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; base-uri 'none'; form-action 'self' mailto:">
 <link rel="canonical" href="https://creativexrlabs.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Creative XR Labs: AI you can put your hands on">
-<meta property="og:description" content="Four working AI instruments that run on your own device. Draw, load, watch them think.">
+<meta property="og:description" content="Four working AI instruments that run on your own device. Draw, drag, watch them think.">
 <meta property="og:url" content="https://creativexrlabs.com/">
 <meta name="theme-color" content="#0b0d10">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&amp;display=swap">
+<meta property="og:image" content="https://creativexrlabs.com/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="space.css">
+<script src="print.js" defer></script>
 <script src="app.js" defer></script>
 <script src="space.js" defer></script>
 </head>
@@ -25,24 +26,26 @@
 <a class="skip" href="#sketch">Skip to the instruments</a>
 <header class="top">
   <a class="mark" href="#home">Creative XR Labs</a>
-  <nav aria-label="Main"><a href="#sketch">Sketch</a><a href="#form">Form</a><a href="#space">Space</a><a href="#memory">Memory</a><a class="ask" href="#enquire">Start a project</a></nav>
+  <nav aria-label="Main"><a class="try" href="#sketch">Try the tools</a><a class="what" href="#build">What we build</a><a class="ask" href="#enquire">Start<span> a project</span></a></nav>
 </header>
 <main>
 <section class="hero" id="home">
   <canvas id="field" aria-hidden="true"></canvas>
   <div class="hero-text">
     <h1>AI you can put your hands on.</h1>
-    <p>Four working instruments wait below. They run on your own device, and nothing you draw or open leaves it. We build tools like these to order.</p>
-    <a class="btn" href="#sketch">Try the first one</a>
+    <p>We build custom AI and 3D tools: design tools for people who make parts, and hands-on exhibits for museums and science centres. Try four working examples below. What you draw or open stays on your device.</p>
+    <div class="row"><a class="btn" href="#sketch">Try one now</a><a class="btn ghost" href="#build">What we can build for you</a></div>
   </div>
+  <button class="pause">Pause motion</button>
 </section>
 
 <section class="tool" id="sketch">
   <div class="say">
     <h2>Sketch</h2>
     <p class="lead">This neural network did not exist until you scrolled here. It is teaching itself from shapes it draws on its own.</p>
-    <p>Draw a circle, square, triangle, star, heart, spiral, lightning bolt or infinity sign. It has never seen your handwriting.</p>
-    <p class="use">The same approach can be trained to read gauges, sort parts or spot defects, using your cases instead of ours.</p>
+    <p>Draw a circle, square, triangle, star, heart, spiral, lightning bolt or infinity sign. It knows only those eight. Draw a house and it will still pick one, which is how AI gets things wrong.</p>
+    <p class="use">Reading a gauge or spotting a defect also starts with learning from examples. It takes a larger model and photographs of your own cases.</p>
+    <a class="next" href="#enquire">Planning an exhibit? Tell us about it</a>
   </div>
   <div class="stage">
     <div class="pad"><canvas id="pad" width="640" height="640" role="img" aria-label="Drawing area. Use the example button if you cannot draw here."></canvas><p class="hint" id="pad-hint">Draw here</p></div>
@@ -60,15 +63,27 @@
     <h2>Form</h2>
     <p class="lead">Drag the orange load. The software strips away the material that does the least work.</p>
     <p>It solves the forces across 3,200 small squares, moves material to where the strain is, and repeats. Nobody drew the shape you end up with.</p>
-    <p class="use">Engineers use the same idea to design lighter brackets, frames and printed parts. This one is a simplified demonstration.</p>
+    <p class="use">Engineers use the same idea to design lighter brackets, frames and printed parts. This is a flat model with one load. It does not check strength, buckling or whether the part can be made.</p>
+    <a class="next" href="#enquire">Have a part like this? Tell us about it</a>
   </div>
   <div class="stage wide">
     <canvas id="truss" width="880" height="500" tabindex="0" role="application" aria-label="Structure. Move the load with the arrow keys."></canvas>
     <div class="under">
-      <p class="big"><span id="gain">1.0</span>&times;</p>
-      <p class="read" id="form-read">as stiff as a plain sheet of the same weight</p>
-      <div class="row"><button id="bridge" aria-pressed="true">Bridge</button><button id="bracket" aria-pressed="false">Wall bracket</button></div>
+      <p class="big" id="gain">Growing</p>
+      <p class="read" id="form-read">The first rounds are always weak. Watch it improve.</p>
+      <div class="row"><button id="bridge" aria-pressed="true">Bridge</button><button id="bracket" aria-pressed="false">Wall bracket</button><button id="print" disabled>Download to 3D print</button></div>
+      <p class="read small">The print file (STL, 80 mm wide) is a model for your desk, not a load-bearing part.</p>
+      <p class="hear" id="form-hear" role="status"></p>
     </div>
+  </div>
+</section>
+
+<section class="make" id="build">
+  <h2>What we can build for you</h2>
+  <div class="offers">
+    <div><h3>Design tools for people who make parts</h3><p>Your team or your customers change a load, a size or a layout and see the design respond. It can hand over a file that is ready to print or cut.</p></div>
+    <div><h3>Exhibits that show how AI thinks</h3><p>Hands-on pieces for museums and science centres, where visitors watch a machine learn and see how it gets things wrong. It can run on the screen itself and keep nothing they draw.</p></div>
+    <div><h3>Spaces you step into</h3><p>3D and headset experiences built around your object, your machine or your story.</p></div>
   </div>
 </section>
 
@@ -76,11 +91,11 @@
   <canvas id="room" tabindex="0" role="application" aria-label="A bridge in three dimensions. Move the load with the left and right arrow keys."></canvas>
   <div class="say">
     <h2>Space</h2>
-    <p class="lead">Now walk around it. The same solver, given depth, grows a bridge you can stand beside at full size.</p>
+    <p class="lead">Now walk around it. This is the flat result from Form, given thickness, as a bridge you can turn around or, on supported devices, place in your room.</p>
     <p>Drag to turn it. Tap the structure to move the load, and it regrows while you watch.</p>
-    <p class="big"><span id="room-gain">1.0</span>&times;</p>
-    <p class="read">as stiff as a plain sheet of the same weight</p>
-    <div class="row"><button id="enter-vr" hidden>Enter in my headset</button><button id="enter-ar" hidden>Place it in my room</button></div>
+    <p class="big" id="room-gain">Growing</p>
+    <p class="read" id="room-read" hidden>as stiff as a plain sheet of the same weight</p>
+    <div class="row"><button id="turn-left">Turn left</button><button id="turn-right">Turn right</button><button class="pause">Pause motion</button><button id="enter-vr" hidden>Enter in my headset</button><button id="enter-ar" hidden>Place it in my room</button></div>
     <p class="read" id="room-note">Open this page in a headset browser or an Android phone to step inside.</p>
   </div>
 </section>
@@ -89,7 +104,7 @@
   <div class="say">
     <h2>Memory</h2>
     <p class="lead">A network of about 9,500 numbers looks at one dot at a time until it can paint the whole picture from memory.</p>
-    <p>No image is stored inside it, only what it has learned. Use a picture of your own: it stays on your device.</p>
+    <p>It keeps no copy of the pixels, only those numbers, and they are enough to paint the picture again. Use a picture of your own: it stays on your device.</p>
     <p class="use">Neural 3D capture, which turns photographs into rooms you can walk through in a headset, grew from this idea.</p>
   </div>
   <div class="stage pair">
@@ -102,27 +117,19 @@
   </div>
 </section>
 
-<section class="make">
-  <h2>What we would build for you</h2>
-  <div class="offers">
-    <div><h3>Software that sees</h3><p>Recognition trained on your products, drawings or footage. It can run on the device itself, so sensitive images never have to leave the building.</p></div>
-    <div><h3>Software that designs</h3><p>Tools that search thousands of options for a part, a layout or a quote, and show your engineers why the best one wins.</p></div>
-    <div><h3>Spaces you step into</h3><p>Training, showrooms and prototypes in virtual and augmented reality, with AI inside them that responds to what people do.</p></div>
-  </div>
-</section>
-
 <section class="enquire" id="enquire">
-  <div><h2>Bring us one hard problem.</h2><p>Tell us what you wish a tool could do. Plain words are best, and rough ideas are welcome.</p><p class="direct">Or write to <a href="mailto:steve@creativexrlabs.com">steve@creativexrlabs.com</a></p></div>
+  <div><h2>Tell us about a part, an exhibit or an idea.</h2><p>Two sentences are enough. We will say whether we can help, and suggest a small first version with a fixed scope and price.</p><p>We are a new studio, so there is no client list to show you yet. The four tools on this page are our own work, and you can <a href="lab.js">read the code</a>.</p><p class="direct">Or write to <a href="mailto:steve@creativexrlabs.com">steve@creativexrlabs.com</a></p></div>
   <form id="ask" novalidate>
     <label>Your name<input name="name" autocomplete="name" required></label>
     <label>Your email<input name="email" type="email" autocomplete="email" required></label>
-    <label>The problem<textarea name="problem" rows="5" required></textarea></label>
-    <button class="btn dark">Write the email</button>
+    <label>What would you like to make or show?<textarea name="problem" rows="5" required></textarea></label>
+    <label>How did you hear about us? (optional)<input name="source" autocomplete="off"></label>
+    <div class="row"><button class="btn dark">Write the email</button><button type="button" id="ask-copy" class="btn line">Copy the message</button></div>
     <p id="ask-note" role="status"></p>
   </form>
 </section>
 </main>
-<footer><p>Creative XR Labs</p><p>No cookies, no tracking. <a href="lab.js">Read the code</a> behind the instruments.</p></footer>
+<footer><p>Creative XR Labs</p><p>No cookies, no tracking. What you draw or open stays on your device.</p></footer>
 <noscript><p class="nojs">The instruments need JavaScript, because they run on your device rather than on our servers.</p></noscript>
 </body>
 </html>

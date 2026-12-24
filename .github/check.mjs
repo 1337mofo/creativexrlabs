@@ -2,6 +2,10 @@
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const url = 'http://localhost:8080/', out = 'proof/', report = {}; mkdirSync(out, { recursive: true });
+// The typeface, saved for the site to carry, and served during this check
+const css = await (await fetch('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap', { headers: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36' } })).text();
+const file = css.split('/* latin */')[1]?.match(/url\((.+?)\)/)?.[1];
+if (file) for (const to of ['', out]) writeFileSync(to + 'archivo.woff2', Buffer.from(await (await fetch(file)).arrayBuffer()));
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 // A picture as rows of characters, so that a reader without eyes can check the layout: $ is orange
 const eye = await (await browser.newContext()).newPage();
@@ -28,11 +32,9 @@ for (const [name, opt] of Object.entries(sizes)) {
   const boxes = await page.evaluate(() => [...document.querySelectorAll('h1, h2, .btn, button, nav a, .stage, .say, .pad, canvas, input, textarea')].map(e => { const r = e.getBoundingClientRect(); return r.width ? `${e.tagName}${e.id && '#' + e.id} ${Math.round(r.x)},${Math.round(r.y + scrollY)} ${Math.round(r.width)}x${Math.round(r.height)}` : ''; }).filter(Boolean));
   report[name] = { log, boxes, font: await page.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').length), wider: await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), text: await page.evaluate(() => Object.fromEntries(['verdict', 'sketch-read', 'gain', 'form-read', 'room-gain', 'memory-read'].map(i => [i, document.getElementById(i).textContent]))) };
 }
-const card = await (await browser.newContext({ viewport: { width: 1200, height: 630 } })).newPage();
-await card.goto(url); await card.addStyleTag({ content: '.top, .hero .btn, .hero p { display: none !important }' }); await card.waitForTimeout(4000);
+writeFileSync(out + 'report.json', JSON.stringify(report, null, 1));
+// The picture shown when someone shares the address
+const card = await (await browser.newContext({ viewport: { width: 1200, height: 630 }, bypassCSP: true })).newPage();
+await card.goto(url); await card.addStyleTag({ content: '.top, .hero .row, .hero p, .pause { display: none !important }' }); await card.waitForTimeout(4000);
 await card.screenshot({ path: out + 'share.jpg', type: 'jpeg', quality: 85, timeout: 120000 });
-// The typeface, so that the site can carry its own copy
-const css = await (await fetch('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap', { headers: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36' } })).text();
-const file = css.split('/* latin */')[1]?.match(/url\((.+?)\)/)?.[1];
-if (file) writeFileSync(out + 'archivo.woff2', Buffer.from(await (await fetch(file)).arrayBuffer()));
-await browser.close(); writeFileSync(out + 'report.json', JSON.stringify(report, null, 1));
+await browser.close();
