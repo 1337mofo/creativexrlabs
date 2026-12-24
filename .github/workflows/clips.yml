@@ -1,0 +1,31 @@
+name: Prepare the presenter clips
+on:
+  push:
+    branches: [clips-source]
+permissions:
+  contents: write
+jobs:
+  clips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+      - run: |
+          set -e
+          mkdir out
+          while read -r name url; do
+            curl -fsSL "$url" -o "$name.src"
+            ffmpeg -nostdin -v error -y -i "$name.src" -vf "scale=720:900:force_original_aspect_ratio=increase,crop=720:900" -c:v libx264 -crf 27 -preset slow -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart "out/$name.mp4"
+            ffmpeg -nostdin -v error -y -ss 0.2 -i "out/$name.mp4" -frames:v 1 -q:v 5 "out/$name.jpg"
+            ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height -of json "out/$name.mp4" > "out/$name.json"
+            ffmpeg -nostdin -v error -i "out/$name.jpg" -vf "scale=90:56,format=gray" -f rawvideo - | python3 -c "import sys; d=sys.stdin.buffer.read(); print('\n'.join(''.join(' .:-=+*#%@'[min(9,p*10//256)] for p in d[i:i+90]) for i in range(0,len(d),90)))" > "out/$name.txt"
+          done < sources.txt
+          while read -r name url; do
+            curl -fsSL "$url" -o "$name.srt" && ffmpeg -nostdin -v error -y -i "$name.srt" "out/$name.vtt"
+          done < subs.txt
+          cd out && git init -q -b clips && git add .
+          git -c user.name=clips -c user.email=clips@users.noreply.github.com commit -qm "Presenter clips"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" clips
