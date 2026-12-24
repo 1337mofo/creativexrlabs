@@ -10,10 +10,11 @@ const watch = (el, fn, margin = '0px') => new IntersectionObserver(es => fn(es[e
 
 // One choice stops the moving background and the turning bridge
 const still = () => document.documentElement.classList.contains('still');
-document.querySelectorAll('.pause').forEach((b, _, all) => b.addEventListener('click', () => {
+const flip = () => {
   document.documentElement.classList.toggle('still');
-  all.forEach(o => { o.textContent = still() ? 'Resume motion' : 'Pause motion'; });
-}));
+  document.querySelectorAll('.pause').forEach(o => { o.textContent = still() ? 'Resume motion' : 'Pause motion'; });
+};
+document.querySelectorAll('.pause').forEach(b => b.addEventListener('click', flip));
 
 /* The field of light behind the headline */
 (() => {
@@ -22,8 +23,8 @@ document.querySelectorAll('.pause').forEach((b, _, all) => b.addEventListener('c
   const N = innerWidth < 700 ? 18000 : 40000, T = Math.PI * 2, R = Math.random;
   const forms = [
     // a headset: rounded visor, two lenses and a strap
-    i => {
-      const u = i / N;
+    () => {
+      const u = R();
       if (u < 0.62) {
         const a = R() * T, b = Math.acos(2 * R() - 1), p = (v, e) => Math.sign(v) * Math.abs(v) ** e;
         return [p(Math.cos(a), 0.45) * p(Math.sin(b), 0.45) * 1.15, p(Math.cos(b), 0.5) * 0.58, p(Math.sin(a), 0.45) * p(Math.sin(b), 0.45) * 0.42 + 0.5];
@@ -39,7 +40,7 @@ document.querySelectorAll('.pause').forEach((b, _, all) => b.addEventListener('c
     // a landscape
     () => { const x = (R() - 0.5) * 3.6, z = (R() - 0.5) * 3; return [x, -0.35 + 0.3 * Math.sin(x * 2.3 + z) * Math.cos(z * 1.9) + 0.12 * Math.sin(x * 5.1 - z * 3.7), z]; }
   ];
-  const data = forms.map(f => { const a = new Float32Array(N * 3); for (let i = 0; i < N; i++) a.set(f(i), i * 3); return a; });
+  const data = forms.map(f => { const a = new Float32Array(N * 3); for (let i = 0; i < N; i++) a.set(f(), i * 3); return a; });
   const rnd = Float32Array.from({ length: N }, R);
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
   const pr = gl.createProgram();
@@ -77,8 +78,8 @@ document.querySelectorAll('.pause').forEach((b, _, all) => b.addEventListener('c
   bind('r', rb, 1);
   const u = Object.fromEntries(['m', 't', 'dpr', 'fade', 'res', 'ptr', 'off', 'rot'].map(n => [n, U(n)]));
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  let ptr = [9, 9], aim = [9, 9], on = true, raf = 0, dpr = 1, now = 2600;
-  const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr; gl.viewport(0, 0, cv.width, cv.height); if (calm || still()) draw(now); };
+  let ptr = [9, 9], aim = [9, 9], on = true, raf = 0, dpr = 1, now = 2600, level = 0, last = 0, gaps = [];
+  const size = () => { dpr = Math.min(devicePixelRatio || 1, level ? 1 : 2); cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr; gl.viewport(0, 0, cv.width, cv.height); if (calm || still()) draw(now); };
   function draw(ms) {
     const t = ms / 1000, cyc = t / 9, i = Math.floor(cyc) % 3, m = calm ? 0 : Math.max(0, (cyc % 1 - 0.68) / 0.32);
     bind('a', bufs[i], 3); bind('b', bufs[(i + 1) % 3], 3);
@@ -89,9 +90,16 @@ document.querySelectorAll('.pause').forEach((b, _, all) => b.addEventListener('c
     gl.uniform1f(u.m, m); gl.uniform1f(u.t, t); gl.uniform1f(u.dpr, dpr); gl.uniform1f(u.fade, calm ? 1 : Math.min(1, t / 1.2));
     gl.uniform2f(u.res, cv.width, cv.height); gl.uniform2f(u.ptr, ptr[0], ptr[1]);
     const wide = cv.width > cv.height; gl.uniform2f(u.off, wide ? 0.4 : 0, wide ? 0.12 : 0.42);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, N);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, level ? N / 2 : N);
   }
-  const tick = ms => { if (!still()) draw(now = ms); raf = on ? requestAnimationFrame(tick) : 0; };
+  // A device that cannot keep up gets fewer dots, then a still picture. Pressing Resume overrules that
+  const pace = ms => {
+    if (last && level < 2) gaps.push(ms - last);
+    last = ms; if (gaps.length < 12) return;
+    const slow = gaps.sort((a, b) => a - b)[6] > 50; gaps = []; if (!slow) return;
+    if (++level === 1) size(); else { draw(now = 2600); flip(); }
+  };
+  const tick = ms => { if (still()) last = 0; else { draw(now = ms); pace(ms); } raf = on ? requestAnimationFrame(tick) : 0; if (!on) last = 0; };
   addEventListener('resize', size); size();
   $('home').addEventListener('pointermove', e => { const b = cv.getBoundingClientRect(); aim = [(e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2]; if (ptr[0] > 5) ptr = aim; });
   if (!calm) watch(cv, v => { on = v; if (v && !raf) raf = requestAnimationFrame(tick); });
@@ -120,7 +128,7 @@ document.querySelectorAll('.pause').forEach((b, _, all) => b.addEventListener('c
   w.onmessage = ({ data: d }) => {
     if (d.seen) {
       ready = !!d.done;
-      read.textContent = `${d.seen.toLocaleString('en')} shapes studied. Reads ${Math.round(d.score * 100)}% of new ones correctly.`;
+      read.textContent = `${d.seen.toLocaleString('en')} shapes studied. Reads ${Math.round(d.score * 100)}% of its own new drawings correctly.`;
       if (!strokes.length) say.textContent = ready ? 'Ready when you are' : 'Learning'; else ask();
     }
     if (d.guess && strokes.length) {

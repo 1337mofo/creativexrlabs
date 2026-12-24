@@ -6,4 +6,4 @@
 .space .say button { pointer-events: auto; }
 .space .row, .space .read { max-width: 26rem; }
 .space .big { color: var(--hot); }
-@media (max-width: 1000px) { .space { min-height: 100svh; } }
+@media (max-width: 1000px) { .space { min-height: 110svh; } }
