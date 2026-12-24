@@ -1,0 +1,6 @@
+.host { display: grid; grid-template-columns: minmax(0, 24rem) minmax(16rem, 34rem); gap: clamp(2rem, 6vw, 6rem); align-items: center; justify-content: center; padding: clamp(4rem, 10vh, 8rem) var(--pad); }
+.host video { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 1.5rem; background: var(--panel); }
+.on-paper { justify-content: start; padding: clamp(3rem, 8vh, 6rem) 0 0; }
+.on-paper .say p { color: var(--ink); }
+.on-paper h3 { font-size: clamp(1.6rem, 2.6vw, 2.4rem); }
+@media (max-width: 680px) { .host { grid-template-columns: minmax(0, 1fr); } }

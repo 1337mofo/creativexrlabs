@@ -85,7 +85,7 @@
   };
 
   // On screen
-  let yaw = -0.6, pitch = 0.2, grab = null, seen = false, raf = 0, xr = null, last = 0, flow = 0, turn = 0;
+  let yaw = -0.6, pitch = 0.2, grab = null, seen = false, raf = 0, xr = null, last = 0, flow = 0, turn = 0, idle = 0;
   const I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   const view = () => {
     const b = cv.getBoundingClientRect(), asp = b.width / b.height, [cy, sy, cx, sx] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
@@ -95,7 +95,7 @@
   const tick = ms => {
     raf = 0; if (!seen || xr) return;
     const dt = Math.min(0.05, (ms - last) / 1000), quiet = calm || document.documentElement.classList.contains('still'); last = ms;
-    if (!quiet) { flow += dt; if (!grab) yaw += dt * 0.12; }
+    if (!quiet) { flow += dt; if (!grab) { yaw += 0.45 * (Math.sin((idle + dt) * 0.3) - Math.sin(idle * 0.3)); idle += dt; } }
     if (turn) { const s = turn * Math.min(1, dt * 6); yaw += s; turn -= s; }
     const { b, asp, d, off, R } = view(), k = Math.min(devicePixelRatio || 1, 2), cw = Math.round(b.width * k), ch = Math.round(b.height * k);
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
