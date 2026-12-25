@@ -1,9 +1,13 @@
 # Describes one take in words: what is said and when, where the picture jumps, and frames as text ($ is orange)
 import subprocess, sys
+import numpy as np
 from faster_whisper import WhisperModel
 name = sys.argv[1]; src = name + '.src'; W, H = 72, 20
-print('SAID')
-for s in WhisperModel('small.en', device='cpu', compute_type='int8').transcribe(src, word_timestamps=True)[0]:
+print('SAID', flush=True)
+wav = subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-i', src, '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout
+wav = np.frombuffer(wav, np.float32)
+print('LOUDNESS per second:', ' '.join(f'{float(np.sqrt((wav[i:i + 16000] ** 2).mean())):.3f}' for i in range(0, len(wav), 16000)))
+for s in WhisperModel('small.en', device='cpu', compute_type='int8').transcribe(wav, word_timestamps=True)[0]:
     print(f'{s.start:.2f} {s.end:.2f}{s.text} |', ' '.join(f'{w.word.strip()}@{w.start:.1f}' for w in s.words))
 raw = subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-i', src, '-vf', f'fps=12,scale={W}:{H}:flags=area', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'], capture_output=True).stdout
 size = W * H * 3; frames = [raw[i:i + size] for i in range(0, len(raw) - size + 1, size)]
