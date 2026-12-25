@@ -29,22 +29,20 @@ for (const [name, opt] of Object.entries(sizes)) {
   await go('#memory', 25000); await shot('5-memory');
   await go('.make', 800); await shot('6-make');
   await go('#enquire', 800); await shot('7-enquire');
-  await go('#hosts', 2500); await shot('8-iris');
-  await go('.on-paper', 2500); await shot('9-theo');
+  await go('#hosts', 4000); await shot('8-film');
   const boxes = await page.evaluate(() => [...document.querySelectorAll('h1, h2, .btn, button, nav a, .stage, .say, .pad, canvas, input, textarea')].map(e => { const r = e.getBoundingClientRect(); return r.width ? `${e.tagName}${e.id && '#' + e.id} ${Math.round(r.x)},${Math.round(r.y + scrollY)} ${Math.round(r.width)}x${Math.round(r.height)}` : ''; }).filter(Boolean));
   report[name] = { log, boxes, font: await page.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').length), wider: await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), text: await page.evaluate(() => Object.fromEntries(['verdict', 'sketch-read', 'gain', 'form-read', 'room-gain', 'memory-read'].map(i => [i, document.getElementById(i).textContent]))) };
 }
 writeFileSync(out + 'report.json', JSON.stringify(report, null, 1));
-// Do the presenters play, with captions, one at a time? Google Chrome, because the test browser cannot play mp4
+// Does the film play, with captions and working buttons? Google Chrome, because the test browser cannot play mp4
 try {
   const chrome = await chromium.launch({ channel: 'chrome' }), page = await chrome.newPage(); await page.goto(url);
-  report.presenters = await page.evaluate(async () => {
-    const all = [...document.querySelectorAll('.host video')], wait = ms => new Promise(r => setTimeout(r, ms));
-    for (const v of all) { v.muted = true; await v.play(); await wait(3000); }
-    return all.map(v => ({ id: v.id, at: v.currentTime, length: v.duration, size: `${v.videoWidth}x${v.videoHeight}`, paused: v.paused, captions: v.textTracks[0].cues?.length }));
-  });
+  await page.evaluate(() => document.querySelector('#hosts').scrollIntoView({ behavior: 'instant' })); await page.waitForTimeout(4000);
+  const now = () => page.evaluate(() => { const v = document.getElementById('film'); return { at: v.currentTime, length: v.duration, size: `${v.videoWidth}x${v.videoHeight}`, paused: v.paused, muted: v.muted, captions: v.textTracks[0].cues?.length, body: document.querySelector('[data-at][aria-pressed=true]')?.textContent }; });
+  report.film = [await now()]; for (const b of await page.$$('[data-at]')) { await b.click(); await page.waitForTimeout(1200); report.film.push(await now()); }
+  await page.click('#film-sound'); await page.waitForTimeout(1500); report.film.push(await now());
   await chrome.close();
-} catch (e) { report.presenters = String(e); }
+} catch (e) { report.film = String(e); }
 writeFileSync(out + 'report.json', JSON.stringify(report, null, 1));
 // The picture shown when someone shares the address
 const card = await (await browser.newContext({ viewport: { width: 1200, height: 630 }, bypassCSP: true })).newPage();

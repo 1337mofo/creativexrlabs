@@ -41,13 +41,11 @@
   <button class="pause">Pause motion</button>
 </section>
 
-<section class="host" id="hosts">
-  <video id="iris" controls playsinline preload="none" poster="iris.jpg" width="720" height="900" aria-label="Iris, an AI presenter, introduces the tools"><source src="iris.mp4" type="video/mp4"><track kind="captions" src="iris.vtt" srclang="en" label="English" default></video>
-  <div class="say">
-    <h2>Meet Iris. She does not exist.</h2>
-    <p class="lead">Her face, her voice and the way she moves were made by AI. The four tools she introduces are real, and you can use them now.</p>
-    <p>We label every presenter we make, so nobody has to guess.</p>
-    <a class="next" href="#sketch">Skip the talk and try a tool</a>
+<section class="film" id="hosts">
+  <video id="film" muted loop playsinline preload="none" poster="film.jpg" width="1280" height="720" aria-label="A narrator speaks to you while turning into five other people and materials"><source src="film.mp4" type="video/mp4"><track kind="captions" src="film.vtt" srclang="en" label="English" default></video>
+  <div class="film-text">
+    <div><h2>Our narrator will not keep a face.</h2><p>One speaker, six bodies, six worlds. AI made every person, voice and place in this film. We label what is made up, so nobody has to guess.</p></div>
+    <div class="row"><button id="film-sound">Play with sound</button><button id="film-stop">Play</button><button data-at="0" aria-pressed="true">Boatbuilder</button><button data-at="6.5" aria-pressed="false">Night market</button><button data-at="12.5" aria-pressed="false">Clay</button><button data-at="18.5" aria-pressed="false">Paper</button><button data-at="22" aria-pressed="false">Lattice</button><button data-at="25" aria-pressed="false">Studio</button></div>
   </div>
 </section>
 
@@ -96,10 +94,6 @@
     <div><h3>Design tools for people who make parts</h3><p>Your team or your customers change a load, a size or a layout and see the design respond. It can hand over a file that is ready to print or cut.</p></div>
     <div><h3>Exhibits that show how AI thinks</h3><p>Hands-on pieces for museums and science centres, where visitors watch a machine learn and see how it gets things wrong. It can run on the screen itself and keep nothing they draw.</p></div>
     <div><h3>Spaces you step into</h3><p>3D and headset experiences built around your object, your machine or your story.</p></div>
-  </div>
-  <div class="host on-paper">
-    <video id="theo" controls playsinline preload="none" poster="theo.jpg" width="720" height="900" aria-label="Theo, an AI presenter, explains what we build"><source src="theo.mp4" type="video/mp4"><track kind="captions" src="theo.vtt" srclang="en" label="English" default></video>
-    <div class="say"><h3>Theo can explain it in under half a minute.</h3><p>He is an AI presenter too. One like him could introduce your exhibit, your machine or your showroom.</p></div>
   </div>
 </section>
 
