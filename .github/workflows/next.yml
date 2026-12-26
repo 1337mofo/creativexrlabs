@@ -1,0 +1,28 @@
+name: Prepare the next version
+on:
+  push:
+    branches: [next2-source]
+permissions: {}
+jobs:
+  # Installs nothing. Writes only to the branch called next2; publishing it is a separate step
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: 14b47d898be36439e9266da0a2b3182a02c1619a
+          path: site
+      - run: |
+          cd site
+          python3 ../source/edit.py
+          git add -A
+          export GIT_AUTHOR_NAME=Vulcan GIT_AUTHOR_EMAIL=steve@creativexrlabs.com GIT_AUTHOR_DATE='2026-12-26T08:00:00Z'
+          export GIT_COMMITTER_NAME=Vulcan GIT_COMMITTER_EMAIL=steve@creativexrlabs.com GIT_COMMITTER_DATE='2026-12-26T08:00:00Z'
+          git commit -qm 'A test bench, a real bridge and a real bracket'
+          git push -qf origin HEAD:refs/heads/next2
