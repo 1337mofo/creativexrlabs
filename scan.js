@@ -13,7 +13,7 @@ function cut(p, w, h) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const q = y * w + x, t = x / w; let far = 0;
     for (let c = 0; c < 3; c++) far = Math.max(far, Math.abs(p[q * 4 + c] - side[c][y] * (1 - t) - side[c + 3][y] * t));
-    hist[d[q] = far]++;
+    d[q] = far; hist[d[q]]++;
   }
   // The level that best splits background from object (Otsu)
   let sum = 0, w0 = 0, s0 = 0, best = 0, level = 24; hist.forEach((v, i) => { sum += v * i; });
@@ -70,6 +70,16 @@ class Scan {
     const { N, field } = this, area = new Float64Array(N); for (let k = 0, q = 0; k < N; k++) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++, q++) if (field[q] > 0) area[j]++;
     const lo = area.findIndex(a => a > 0), hi = N - 1 - [...area].reverse().findIndex(a => a > 0), top = Math.max(...area.slice(lo, lo + Math.ceil((hi - lo) / 3) + 1));
     let j = lo; while (area[j] < top * 0.5) j++; this.floor(this.at(j));
+  }
+  // Only the largest piece stays, so that nothing floats beside it
+  whole() {
+    const { N, field: f } = this, N2 = N * N, tag = new Int32Array(f.length), stack = []; let id = 0, big = 0, most = 0;
+    for (let q0 = 0; q0 < f.length; q0++) if (f[q0] > 0 && !tag[q0]) {
+      let k = 0; tag[q0] = ++id; stack.push(q0);
+      while (stack.length) { const q = stack.pop(), i = q % N, j = (q / N | 0) % N; k++; for (const r of [i ? q - 1 : -1, i < N - 1 ? q + 1 : -1, j ? q - N : -1, j < N - 1 ? q + N : -1, q - N2, q + N2]) if (r >= 0 && r < f.length && f[r] > 0 && !tag[r]) { tag[r] = id; stack.push(r); } }
+      if (k > most) { most = k; big = id; }
+    }
+    for (let q = 0; q < f.length; q++) if (tag[q] && tag[q] !== big) f[q] = -1e-3;
   }
   // Surface nets: one point in every cell the surface passes through
   mesh(smooth) {
@@ -144,7 +154,7 @@ if (typeof module !== 'undefined') module.exports = { cut, distance, Scan, colou
 else {
   let turn = 0;
   onmessage = ({ data: d }) => {
-    const my = ++turn, { w, h } = d, shots = d.frames.map(b => { const rgba = new Uint8ClampedArray(b), mask = cut(rgba, w, h); return { rgba, mask, sd: distance(mask, w, h) }; });
+    const my = ++turn, { w, h, slack = 0 } = d, shots = d.frames.map(b => { const rgba = new Uint8ClampedArray(b), mask = cut(rgba, w, h); const sd = distance(mask, w, h); if (slack) for (let q = 0; q < sd.length; q++) sd[q] += slack; return { rgba, mask, sd }; });
     const share = shots.map(s => s.mask.reduce((a, b) => a + b, 0) / (w * h)).sort((a, b) => a - b), mid = share[share.length >> 1];
     if (mid < 0.01 || mid > 0.8) { postMessage({ fail: true }); return; }
     let cams = d.views, found = null; if (!cams) { found = guess(shots, w, h); cams = shots.map((_, i) => found.v(i)); }
@@ -153,7 +163,7 @@ else {
     const next = () => {
       if (my !== turn) return;
       const q = shots[i]; s.carve(q.sd, w, h, q.v); i++;
-      const last = i === shots.length; if (last && found && found.deg > 4) s.stand();
+      const last = i === shots.length; if (last && (found ? found.deg > 4 : d.stand)) s.stand(); if (last) s.whole();
       const m = s.mesh(last ? 3 : 0); m.col = colour(m, shots.slice(0, i), w, h, last);
       const mask = q.mask.slice(); postMessage({ ...m, i, mask, view: q.v, done: last, deg: found && found.deg, fit: found && found.score }, [m.pos.buffer, m.nor.buffer, m.tri.buffer, m.col.buffer, mask.buffer]);
       if (!last) setTimeout(next, 40);

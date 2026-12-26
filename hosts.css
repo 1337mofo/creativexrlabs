@@ -1,10 +1,9 @@
-.film { position: relative; background: #000; }
-.film video { display: block; width: 100%; height: min(56.25vw, max(20rem, 100svh - 16rem)); object-fit: contain; }
+.film { position: relative; background: var(--ink); }
+.film video { display: block; width: 100%; height: min(56.25vw, max(18rem, 68svh)); object-fit: contain; }
 .film-text { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem 3rem; padding: 2rem var(--pad) clamp(3rem, 8vh, 5rem); background: var(--ink); }
 .film-text > div { max-width: 40rem; }
 .film-text p { margin-top: 1rem; font-size: 1.15rem; }
 .film-text .row { max-width: 34rem; }
-.film-text button[aria-pressed=true] { background: var(--hot); color: var(--ink); }
 .film-head { display: grid; gap: 1.1rem; padding: clamp(4rem, 10vh, 7rem) var(--pad) 2.5rem; background: var(--ink); }
-.film-head p { max-width: 40rem; }
+.film-head p { max-width: 46rem; text-wrap: balance; }
 @media (max-width: 680px) { .film video::cue { font-size: 1rem; } }
