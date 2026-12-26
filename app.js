@@ -65,7 +65,7 @@ document.querySelectorAll('.pause').forEach(b => b.addEventListener('click', fli
 (() => {
   const NX = 80, NY = 40, S = 10, OX = 40, OY = 70, cv = $('truss'), g = cv.getContext('2d');
   const w = new Worker('lab.js'), skin = Object.assign(document.createElement('canvas'), { width: NX * 5, height: NY * 5 }), sg = skin.getContext('2d'), px = sg.createImageData(NX * 5, NY * 5);
-  let kind = 'bridge', load = [0.5, 0], x = null, drag = false, started = false, touched = false;
+  let kind = 'bridge', load = [0.5, 0.6], x = null, drag = false, started = false, touched = false;
   const paint = () => {
     g.clearRect(0, 0, 880, 500); g.fillStyle = '#0b0d10'; g.fillRect(0, 0, 880, 500);
     if (x) {
@@ -107,7 +107,7 @@ document.querySelectorAll('.pause').forEach(b => b.addEventListener('click', fli
     if (d) { e.preventDefault(); load = [load[0] + d[0], load[1] + d[1]]; place(); }
   });
   const pick = (k, at) => () => { kind = k; load = at; for (const n of ['bridge', 'bracket']) $(n).setAttribute('aria-pressed', n === k); place(); };
-  $('bridge').onclick = pick('bridge', [0.5, 0]); $('bracket').onclick = pick('bracket', [1, 0.5]);
+  $('bridge').onclick = pick('bridge', [0.5, 0.6]); $('bracket').onclick = pick('bracket', [1, 0.5]);
   $('print').onclick = () => {
     const href = URL.createObjectURL(new Blob([printable(x, NX, NY)], { type: 'model/stl' }));
     Object.assign(document.createElement('a'), { href, download: `creative-xr-labs-${kind}.stl` }).click(); setTimeout(() => URL.revokeObjectURL(href), 20000);

@@ -1,5 +1,6 @@
 .run { background: var(--ink); }
 #race { display: block; width: 100%; height: clamp(24rem, 78svh, 50rem); }
+.run-head { display: grid; gap: 1.1rem; max-width: 46rem; padding: clamp(4rem, 10vh, 7rem) var(--pad) 2.5rem; }
 .run-text { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem clamp(2rem, 6vw, 6rem); padding: 2.5rem var(--pad) clamp(3rem, 8vh, 6rem); }
 .run-text > div { display: grid; gap: 1.1rem; align-content: start; max-width: 36rem; }
 .run-text .big { color: var(--hot); }

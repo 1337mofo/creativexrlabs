@@ -30,7 +30,7 @@ for (const [name, opt] of Object.entries(sizes)) {
   await go('#memory', 25000); await shot('5-memory');
   await go('.make', 800); await shot('6-make');
   await go('#enquire', 800); await shot('7-enquire');
-  await go('#hosts', 4000); await shot('8-film');
+  await go('#hosts', 4000); await shot('8-film'); await go('#cross', 1500); await shot('11-cross');
   await go('#run', 45000); await shot('9-run'); await page.click('[data-world=moon]'); await page.waitForTimeout(30000); await shot('10-moon');
   const boxes = await page.evaluate(() => [...document.querySelectorAll('h1, h2, .btn, button, nav a, .stage, .say, .pad, canvas, input, textarea')].map(e => { const r = e.getBoundingClientRect(); return r.width ? `${e.tagName}${e.id && '#' + e.id} ${Math.round(r.x)},${Math.round(r.y + scrollY)} ${Math.round(r.width)}x${Math.round(r.height)}` : ''; }).filter(Boolean));
   report[name] = { log, boxes, font: await page.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').length), wider: await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), text: await page.evaluate(() => Object.fromEntries(['verdict', 'sketch-read', 'gain', 'form-read', 'room-gain', 'memory-read', 'race-far', 'race-read'].map(i => [i, document.getElementById(i).textContent]))) };
@@ -53,6 +53,9 @@ try {
   const now = () => page.evaluate(() => { const v = document.getElementById('film'); return { at: v.currentTime, length: v.duration, size: `${v.videoWidth}x${v.videoHeight}`, paused: v.paused, muted: v.muted, captions: v.textTracks[0].cues?.length, body: document.querySelector('[data-at][aria-pressed=true]')?.textContent }; });
   report.film = [await now()]; for (const b of await page.$$('[data-at]')) { const want = +await b.getAttribute('data-at'); await b.click(); await page.waitForTimeout(1500); const got = await now(); report.film.push({ want, ...got }); const j = await page.locator('#film').screenshot({ path: `${out}body-${want}.jpg`, type: 'jpeg', quality: 80 }); writeFileSync(`${out}body-${want}.txt`, await words(j, 110)); }
   await page.click('#film-sound'); await page.waitForTimeout(1500); report.film.push(await now());
+  const who = () => page.evaluate(() => { const v = document.getElementById('who-film'); return { file: v.currentSrc, at: v.currentTime, length: v.duration, paused: v.paused, captions: v.textTracks[0].cues?.length, high: v.clientHeight }; });
+  await page.evaluate(() => document.querySelector('#cross').scrollIntoView({ behavior: 'instant' })); await page.waitForTimeout(4000); report.who = [await who()];
+  await page.click('[data-film=cross]'); await page.waitForTimeout(4000); report.who.push(await who());
   await chrome.close();
 } catch (e) { report.film = String(e); }
 server.close(); server.closeAllConnections();

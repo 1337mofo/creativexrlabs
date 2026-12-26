@@ -202,6 +202,8 @@ const KE = (() => {
   return K;
 })();
 
+// How heavy the road is beside the load you move, which counts as 1
+const ROAD = 4;
 class Form {
   constructor(nx, ny, volume) {
     Object.assign(this, { nx, ny, volume });
@@ -213,7 +215,7 @@ class Form {
       const a = 2 * ((ny + 1) * i + j), b = a + 2 * (ny + 1);
       this.edof.set([a, a + 1, b, b + 1, b + 2, b + 3, a + 2, a + 3], (i * ny + j) * 8);
     }
-    this.set('bridge', 0.5, 0);
+    this.set('bridge', 0.5, 0.6);
   }
   set(kind, lx, ly) {
     const { nx, ny, N } = this, node = (i, j) => (ny + 1) * i + j, bridge = kind === 'bridge';
@@ -225,6 +227,9 @@ class Form {
     const li = Math.round(clamp(lx, bridge ? 0.08 : 0.35, bridge ? 0.92 : 1) * nx), lj = Math.round(clamp(ly, 0, bridge ? 0.8 : 1) * ny);
     this.load = [li / nx, lj / ny];
     this.f[2 * node(li, lj) + 1] = 1;
+    // A bridge also carries its road: a solid strip that weighs on it along its whole length
+    this.road = new Uint8Array(nx * ny);
+    if (bridge) for (let i = 0; i <= nx; i++) { this.f[2 * node(i, lj) + 1] += ROAD / (nx + 1); if (i < nx) this.road[i * ny + lj] = 1; }
     this.reset();
   }
   reset() { this.x.fill(this.volume); this.u = new Float64Array(this.N); this.iter = 0; this.base = 0; this.gain = 1; this.change = 1; }
@@ -285,7 +290,7 @@ class Form {
     let lo = 0, hi = 1e9; const want = this.volume * x.length;
     while ((hi - lo) / (hi + lo) > 1e-4) {
       const mid = (lo + hi) / 2; let v = 0;
-      for (let e = 0; e < x.length; e++) v += (nw[e] = Math.max(0.001, x[e] - 0.2, Math.min(1, x[e] + 0.2, x[e] * Math.sqrt(d2[e] / mid))));
+      for (let e = 0; e < x.length; e++) v += (nw[e] = this.road[e] ? 1 : Math.max(0.001, x[e] - 0.2, Math.min(1, x[e] + 0.2, x[e] * Math.sqrt(d2[e] / mid))));
       if (v > want) lo = mid; else hi = mid;
     }
     this.change = 0;
@@ -350,7 +355,7 @@ else {
   };
   const go = my => { if (run && my === turn) { job[kind](); setTimeout(go, 16, my); } };
   onmessage = ({ data: d }) => {
-    if (d.start) { kind = d.start; tool = kind === 'sketch' ? new Sketch(d.seed) : kind === 'form' ? new Form(d.nx, d.ny, 0.35) : new Memory(d.size, d.seed); }
+    if (d.start) { kind = d.start; tool = kind === 'sketch' ? new Sketch(d.seed) : kind === 'form' ? new Form(d.nx, d.ny, 0.25) : new Memory(d.size, d.seed); }
     if (d.strokes) postMessage({ guess: tool.read(d.strokes) });
     if (d.example) postMessage({ example: handDraw(Math.floor(Math.random() * SHAPES.length), Math.random) });
     if (d.place) tool.set(d.place, d.lx, d.ly);

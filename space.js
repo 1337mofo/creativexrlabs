@@ -51,7 +51,7 @@
 
   // Solver output becomes a smooth height field; outside the sheet counts as empty
   const w = new Worker('lab.js');
-  let load = [0.5, 0], stir = 0, started = false;
+  let load = [0.5, 0.6], stir = 0, started = false;
   w.onmessage = ({ data: { x, gain } }) => {
     const at = (i, j) => (i < 0 || j < 0 || i >= NX || j >= NY ? 0 : x[i * NY + j]);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {

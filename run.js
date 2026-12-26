@@ -82,19 +82,20 @@ if (typeof importScripts === 'function') {
 if (typeof document !== 'undefined') (() => {
   const cv = $('race'), c = cv.getContext('2d'), said = $('race-read'), far = $('race-far'), T = Math.PI * 2;
   const worlds = { earth: { gravity: 9.8, legs: 1 }, moon: { gravity: 1.62, legs: 1 }, legs: { gravity: 9.8, legs: 1.35 } };
-  let world = worlds.earth, id = 0, worker, found = [], tries = 0, done = false, lanes = [], clock = 0, cam = 0, on = false, last = 0, once = !calm, wait = 0, dust = [], loop = false;
-  // first, two in between, and the newest
-  const pick = () => { const n = found.length - 1; return n < 0 ? [] : [...new Set([0, Math.round(n * .3), Math.round(n * .6), n])].map(i => found[i]); };
+  let world = worlds.earth, id = 0, worker, found = [], tries = 0, done = false, lanes = [], most = 0, clock = 0, cam = 0, on = false, last = 0, once = !calm, wait = 0, dust = [], loop = false;
+  // the first, one in between, and the newest
+  const pick = () => { const n = found.length - 1; return n < 0 ? [] : [...new Set([0, Math.round(n * .4), n])].map(i => found[i]); };
   const race = () => { lanes = pick().map(f => ({ body: new RUN.Body(f.gene, world), tries: f.tries, far: 0, over: 0 })); clock = 0; wait = 0; cam = 0; dust = []; };
   const learn = name => {
-    world = worlds[name]; found = []; lanes = []; tries = 0; done = false; far.textContent = 'Learning'; said.textContent = 'Making the first attempts.';
+    world = worlds[name]; found = []; lanes = []; tries = 0; most = 0; done = false; far.textContent = 'Learning'; said.textContent = 'Making the first attempts.';
     for (const b of document.querySelectorAll('[data-world]')) b.setAttribute('aria-pressed', b.dataset.world === name);
     worker ??= Object.assign(new Worker('run.js'), { onmessage: hear }); worker.postMessage({ ...world, id: ++id });
   };
+  const tell = () => { said.textContent = `${tries.toLocaleString('en')} attempts${done ? ', and it has finished learning.' : ' so far, and still learning.'}${most > .5 ? ` Furthest run yet: ${most.toFixed(1)} metres.` : ''}`; };
   const hear = ({ data: d }) => {
     if (d.id !== id) return; tries = d.tries; done = d.done;
     if (d.plain) found.push({ gene: d.plain, tries: 1 }); if (d.gene) found.push({ gene: d.gene, tries: d.tries });
-    said.textContent = `${tries.toLocaleString('en')} attempts${done ? '. This is the best it found.' : ' so far, and still learning.'}`;
+    tell();
     if (!lanes.length) race(); if (!on || calm) frame();
   };
   const limb = (p, a, b, r, s) => { const x = p[2 * a], y = p[2 * a + 1], X = p[2 * b], Y = p[2 * b + 1], t = Math.atan2(Y - y, X - x), k = Math.PI / 2; c.beginPath(); c.arc(x, y, r, t + k, t - k); c.arc(X, Y, s, t - k, t + k); c.closePath(); c.fill(); };
@@ -117,14 +118,14 @@ if (typeof document !== 'undefined') (() => {
   };
   const frame = () => {
     const d = Math.min(2, devicePixelRatio || 1), W = Math.round(cv.clientWidth * d), H = Math.round(cv.clientHeight * d); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    const moon = world === worlds.moon, small = cv.clientWidth < 700, u = Math.min(H / 3.6, W / (small ? 3.2 : 6)), base = H * .84, sky = c.createLinearGradient(0, 0, 0, H * .62);
+    const moon = world === worlds.moon, small = cv.clientWidth < 700, u = Math.min(H / 3.6, W / (small ? 3.2 : 6)), base = H * .87, sky = c.createLinearGradient(0, 0, 0, H * .62);
     if (moon) { sky.addColorStop(0, '#05060a'); sky.addColorStop(1, '#151a24'); } else { sky.addColorStop(0, '#0b0d10'); sky.addColorStop(.6, '#33202a'); sky.addColorStop(1, '#a8431f'); }
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = sky; c.fillRect(0, 0, W, H);
     if (moon) { c.fillStyle = '#eceae4'; for (let i = 0; i < 90; i++) c.fillRect((i * 7919 % 997) / 997 * W, (i * 6101 % 991) / 991 * H * .55, d * (1 + i % 2), d * (1 + i % 2)); c.beginPath(); c.fillStyle = '#5a8fc4'; c.arc(W * .8, H * .2, H * .06, 0, T); c.fill(); }
     // hills that slide past, the far ones slower
     [[.12, .15, moon ? '#1d222c' : '#4c2426'], [.3, .09, moon ? '#272d38' : '#2a191d']].forEach(([v, up, col], n) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 6 * d) { const s = x / u + cam * v; c.lineTo(x, H * .56 - H * up * (.5 + .3 * Math.sin(s * 1.1 + n * 2) + .2 * Math.sin(s * 2.7 + n))); } c.lineTo(W, H); c.fill(); });
     c.fillStyle = moon ? '#31353d' : '#14171c'; c.fillRect(0, H * .55, W, H);
-    const count = lanes.length, place = i => { const k = count < 2 ? 1 : i / (count - 1), z = .55 + .45 * k; return { y: H * .62 + (base - H * .62) * k, z: u * z }; };
+    const count = lanes.length, place = i => { const k = count < 2 ? 1 : i / (count - 1), z = .4 + .6 * k; return { y: H * .58 + (base - H * .58) * k, z: u * z }; };
     const left = W * (small ? .42 : .5);
     c.textAlign = 'center';
     lanes.forEach((r, i) => {
@@ -134,7 +135,7 @@ if (typeof document !== 'undefined') (() => {
       for (let m = Math.floor(cam - left / z); m < cam + (W - left) / z; m++) if (m >= 0) { c.fillRect(X(m), y, d, (m % 5 ? 5 : 11) * d); if (now && m % 5 === 0) c.fillText(m + ' m', X(m), y + 26 * d); }
       const b = r.body; c.fillStyle = 'rgb(0 0 0 / .35)'; c.beginPath(); c.ellipse(X(b.x), y + 2 * d, z * .8, z * .06, 0, 0, T); c.fill();
       if (now) for (const e of dust) { c.fillStyle = `rgb(236 234 228 / ${Math.max(0, .35 - e.t * .7)})`; c.beginPath(); c.arc(X(e.x), y - e.y * z, z * (.02 + e.t * .09), 0, T); c.fill(); }
-      c.save(); c.translate(X(0), y); c.scale(z, -z); const tone = ['#5b616c', '#7a808c', '#a3a9b3'][i] || '#a3a9b3'; now ? animal(b, '#ff5a1f', '#a83a12', '#0b0d10') : animal(b, tone, '#3f444d', '#0b0d10'); c.restore();
+      c.save(); c.translate(X(0), y); c.scale(z, -z); const tone = ['#5b616c', '#8a909c'][i] || '#a3a9b3'; now ? animal(b, '#ff5a1f', '#a83a12', '#0b0d10') : animal(b, tone, '#3f444d', '#0b0d10'); c.restore();
       const lx = X(b.x); if (lx > -40 * d && lx < W + 40 * d) { c.fillStyle = now ? '#ff5a1f' : '#eceae4'; c.fillText(r.tries === 1 ? 'an early try' : `after ${r.tries.toLocaleString('en')} tries`, Math.max(50 * d, Math.min(W - 50 * d, lx)), y - z * 1.62 * Math.max(1, world.legs * .92)); }
     });
   };
@@ -143,8 +144,8 @@ if (typeof document !== 'undefined') (() => {
     clock += dt; const lead = lanes[lanes.length - 1];
     for (const r of lanes) { let n = Math.min(12, Math.floor((clock - r.body.t) / RUN.DT)); if (r.body.down && r.over > .5) continue; while (n-- > 0) { const was = r.body.touch.slice(); r.body.step(); if (r === lead) for (const i of [6, 9, 11, 13]) if (r.body.touch[i] && !was[i]) dust.push({ x: r.body.p[2 * i], y: .02, t: 0 }); } if (r.body.down) r.over += dt; }
     dust = dust.filter(e => (e.t += dt, e.y += dt * .25, e.t < .5)); const x = lead.body.x; cam += (x - cam) * Math.min(1, dt * 5);
-    far.textContent = `${Math.max(0, x - .5).toFixed(1)} metres`; frame();
-    if (clock > 10 || lead.body.down) wait += dt; if (wait > 1.1) { if (calm) once = false; race(); }
+    const run = Math.max(0, x - .5); if (run > most) most = run; far.textContent = `${run.toFixed(1)} metres`; frame();
+    if (clock > 10 || lead.body.down) wait += dt; if (wait > 1.1) { tell(); if (calm) once = false; race(); }
   };
   document.querySelectorAll('[data-world]').forEach(b => b.onclick = () => { learn(b.dataset.world); });
   $('race-again').onclick = () => { once = true; if (still()) flip(); race(); };
