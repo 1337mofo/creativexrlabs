@@ -25,6 +25,7 @@ jobs:
           path: film
           persist-credentials: false
       - run: |
+          set -o pipefail
           sudo apt-get update -q && sudo apt-get install -yq ffmpeg
           npm install --no-save --ignore-scripts puppeteer-core@23.9.0
           curl -fsSL "$(cat turn.txt)" -o turn.mp4
@@ -35,11 +36,11 @@ jobs:
           ffmpeg -nostdin -v error -y -ss 19 -i film/skate.mp4 -frames:v 1 -q:v 4 site/skate.jpg
           python3 build/captions.py film site
           python3 build/turn.py
-          node build/solve.mjs frames.rgba 400 300 site/scan.json | tee solve.txt
-          node build/ask.mjs
+          cp build/*.mjs .
+          node solve.mjs frames.rgba 400 300 site/scan.json | tee solve.txt
+          node ask.mjs
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 2
-          cp build/shoot.mjs shoot.mjs
           node shoot.mjs
           cp memory-check.json solve.txt site/scan.json site/scan.jpg look/
           mkdir out && mv look out/look && rm -rf site/.git && mv site out/site && ls -l out/site
