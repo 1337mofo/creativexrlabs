@@ -1,0 +1,65 @@
+name: Prepare the next version
+on:
+  push:
+    branches: [next7-source]
+permissions: {}
+jobs:
+  # Builds and photographs the site. Uses outside tools, so it may read this repository and change nothing
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 583a54cb4df57fc9582c161dc1939d0be82308cf
+          path: site
+          persist-credentials: false
+      - run: |
+          set -eo pipefail
+          (cd site && python3 ../edit21.py && python3 ../edit22.py && python3 ../edit23.py)
+          cp field.js site/
+          npm install --no-save --ignore-scripts puppeteer-core@23.9.0
+          cp build/shoot.mjs .
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 2
+          node shoot.mjs
+          mkdir out && mv look out/look && mkdir out/site && cd site && cp *.js *.css index.html ../out/site/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out
+          path: out
+  # Installs nothing. Writes only to the branches next7 and look7; publishing is a separate step
+  keep:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 583a54cb4df57fc9582c161dc1939d0be82308cf
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: out
+          path: out
+      - run: |
+          cd site
+          git config user.name Vulcan
+          git config user.email steve@creativexrlabs.com
+          cp ../out/site/* .
+          git add -A
+          git commit -qm 'New opening, and every tool on one screen with its controls'
+          git push -qf origin HEAD:refs/heads/next7
+          git checkout -q --orphan look
+          git rm -rqf .
+          cp ../out/look/* .
+          git add -A
+          git commit -qm 'Pictures of the next version'
+          git push -qf origin HEAD:refs/heads/look7
