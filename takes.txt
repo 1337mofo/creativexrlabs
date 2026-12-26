@@ -3,3 +3,4 @@ cross https://d3u0tzju9qaucj.cloudfront.net/5a1b214a-ed6c-47c4-a3eb-6c02f58ce17a
 business https://d3u0tzju9qaucj.cloudfront.net/5a1b214a-ed6c-47c4-a3eb-6c02f58ce17a/01a2b0fc-e1b1-7fc1-abab-f88a2db4cf15/5da095f5-71a8-4199-815c-1e24b7cc189c.mp4
 skate https://d3u0tzju9qaucj.cloudfront.net/5a1b214a-ed6c-47c4-a3eb-6c02f58ce17a/01a2b12b-873b-7d36-a921-3356c37eb914/0fc7da0e-7562-41cb-b4e4-5f66934992a2.mp4
 phones https://d3u0tzju9qaucj.cloudfront.net/5a1b214a-ed6c-47c4-a3eb-6c02f58ce17a/01a2b12b-88ed-76ff-baff-c6125caf4c26/d239b10a-8ad1-4ecc-9239-0d1453b9552d.mp4
+shoe https://d3u0tzju9qaucj.cloudfront.net/5a1b214a-ed6c-47c4-a3eb-6c02f58ce17a/01a2b0fc-e1b1-7fc1-abab-f88a2db4cf15/5da095f5-71a8-4199-815c-1e24b7cc189c.mp4 https://d3u0tzju9qaucj.cloudfront.net/5a1b214a-ed6c-47c4-a3eb-6c02f58ce17a/01a2b146-0db1-7280-9ba8-a240a427fc4d/f1f4c404-4510-4a21-a7ed-0e8566678edf.mp4

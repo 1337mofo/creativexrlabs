@@ -17,8 +17,14 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg && pip install -q faster-whisper==1.1.1 pillow
       - run: |
           mkdir out
-          while read -r name url; do
+          while read -r name url more; do
             curl -fsSL "$url" -o "$name.src" || continue
+            if [ -n "$more" ]; then
+              curl -fsSL "$more" -o more.src || continue
+              fit="scale=1280:720:force_original_aspect_ratio=increase:flags=lanczos,crop=1280:720,setsar=1,fps=24"
+              ffmpeg -nostdin -v error -y -i "$name.src" -i more.src -filter_complex "[0:v]$fit[a];[1:v]$fit[b];[0:a]aresample=48000,loudnorm=I=-16[c];[1:a]aresample=48000,loudnorm=I=-16[d];[a][c][b][d]concat=n=2:v=1:a=1[v][s]" -map "[v]" -map "[s]" -c:v libx264 -crf 14 -c:a aac -b:a 192k -f mp4 joined.src
+              mv joined.src "$name.src"
+            fi
             ffmpeg -nostdin -v error -y -i "$name.src" -vf "scale=-2:720" -c:v libx264 -crf 25 -preset slow -pix_fmt yuv420p -c:a aac -b:a 112k -movflags +faststart "out/$name.mp4"
             ffmpeg -nostdin -v error -y -ss 1.5 -i "$name.src" -frames:v 1 -vf "scale=-2:720" -q:v 4 "out/$name.jpg"
             ffmpeg -nostdin -v error -y -i "$name.src" -vf "fps=1,scale=480:-2,tile=5x6" -frames:v 1 -q:v 4 "out/$name-sheet.jpg"
