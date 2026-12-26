@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Creative XR Labs | AI you can put your hands on</title>
 <meta name="description" content="From digital idea to real product, or real product to digital asset. Creative XR Labs is a cross reality studio. Try five working AI tools in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; base-uri 'none'; form-action 'self' mailto:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; base-uri 'none'; form-action 'self' mailto:">
 <link rel="canonical" href="https://creativexrlabs.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Creative XR Labs: AI you can put your hands on">
@@ -27,6 +27,7 @@
 <script src="space.js" defer></script>
 <script src="hosts.js" defer></script>
 <script src="run.js" defer></script>
+<script src="memory.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#run">Skip to the instruments</a>
@@ -120,32 +121,31 @@
 </section>
 
 <section class="space" id="space">
-  <canvas id="room" tabindex="0" role="application" aria-label="A bridge in three dimensions. Move the load with the left and right arrow keys."></canvas>
+  <canvas id="room" tabindex="0" role="application" aria-label="The object rebuilt in three dimensions. Turn it with the left and right arrow keys."></canvas>
   <div class="say">
-    <h2>Space</h2>
-    <p class="lead">Now walk around it. This is the flat result from Form, given thickness, as a bridge you can turn around or, on supported devices, place in your room.</p>
-    <p>Drag to turn it. Tap the structure to move the load, and it regrows while you watch.</p>
-    <p class="big" id="room-gain">Growing</p>
-    <p class="read" id="room-read" hidden>as stiff as a plain sheet of the same weight</p>
-    <div class="row"><button id="turn-left">Turn left</button><button id="turn-right">Turn right</button><button class="pause">Pause motion</button><button id="enter-vr" hidden>Enter in my headset</button><button id="enter-ar" hidden>Place it in my room</button></div>
-    <p class="read" id="room-note">Open this page in a headset browser or an Android phone to step inside.</p>
+    <h2>Scan</h2>
+    <p class="lead">A short film goes in. A 3D object comes out.</p>
+    <canvas id="scan-film" width="400" height="300" role="img" aria-label="The film being read, with its background dimmed"></canvas>
+    <p>Each picture shows where the object cannot be, and that part is cut away. After 36 pictures only the object is left, and it takes its colours from the film.</p>
+    <p class="read" id="room-read" role="status">Waiting to start</p>
+    <div class="row"><label class="file"><input type="file" id="scan-own" accept="video/*"><span>Use my own film</span></label><button id="scan-again">Run the sample again</button><button id="scan-save" disabled>Download the 3D file</button></div>
+    <div class="row"><button data-look="0" aria-pressed="true">Colour</button><button data-look="1" aria-pressed="false">Shape</button><button data-look="2" aria-pressed="false">Points</button><button id="turn-left">Turn left</button><button id="turn-right">Turn right</button><button class="pause">Pause motion</button><button id="enter-vr" hidden>Enter in my headset</button><button id="enter-ar" hidden>Place it in my room</button></div>
+    <p class="read">For your own film: keep the camera still, use a plain background, and turn one object round once. The film stays on your device.</p>
+    <p class="read">This basic method cannot see into hollows. Full photogrammetry also matches surface detail between pictures. The sample film shows a <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe">digital shoe by Shopify</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, turned into pictures by us.</p>
   </div>
 </section>
 
-<section class="tool" id="memory">
-  <div class="say">
-    <h2>Memory</h2>
-    <p class="lead">A network of about 9,500 numbers looks at one dot at a time until it can paint the whole picture from memory.</p>
-    <p>It keeps no copy of the pixels, only those numbers, and they are enough to paint the picture again. Use a picture of your own: it stays on your device.</p>
-    <p class="use">Neural 3D capture, which turns photographs into rooms you can walk through in a headset, grew from this idea.</p>
-  </div>
-  <div class="stage pair">
-    <figure><canvas id="truth" width="72" height="72" role="img" aria-label="The picture to learn"></canvas><figcaption>What it is shown</figcaption></figure>
-    <figure><canvas id="recall" width="72" height="72" role="img" aria-label="What the network paints from memory"></canvas><figcaption>What it remembers</figcaption></figure>
-    <div class="under">
-      <p class="read" id="memory-read">Waiting to start</p>
-      <div class="row"><label class="file"><input type="file" id="photo" accept="image/*"><span>Use my picture</span></label><button id="forget">Forget and relearn</button></div>
+<section class="memory" id="memory">
+  <div class="memory-head"><h2>Memory</h2><p class="lead">How an AI agent remembers. Every note becomes a point, and notes that mean similar things settle near each other.</p></div>
+  <svg id="graph" role="img" aria-label="A graph of 24 notes, joined by lines where their meaning is close"></svg>
+  <div class="memory-text">
+    <div>
+      <form id="recall"><label>Ask it something, or give it something new to remember<input id="question" maxlength="140" autocomplete="off"></label><div class="row"><button>Ask</button><button type="button" id="remember">Remember this</button></div></form>
+      <div class="row asks"><button data-ask>How should we pack the lamps?</button><button data-ask>Can we give a lower price?</button><button data-ask>Why did the print go wrong?</button></div>
+      <p class="key"><span class="fact">Facts</span><span class="event">Things that happened</span><span class="skill">How to do things</span></p>
     </div>
+    <div><h3>What the agent is handed</h3><ol id="handed"></ol><p class="read" id="memory-read" role="status">Waiting to start</p></div>
+    <p class="read">An agent cannot read its whole past before every answer. It looks up the few notes that matter and reads those. This memory belongs to an invented lamp workshop. A 2 MB language model by <a href="https://huggingface.co/minishlab/potion-base-2M">Minish Lab</a> places the notes on your device, and nothing you type leaves it. It is small, so it sometimes picks a wrong note. <a class="next" href="#enquire">Need an agent that remembers your business? Tell us about it</a></p>
   </div>
 </section>
 

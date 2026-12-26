@@ -1,4 +1,4 @@
-/* Creative XR Labs: the three instruments. Written from scratch, no libraries.
+/* Creative XR Labs: Sketch and Form. Written from scratch, no libraries.
    Runs in a Web Worker in the visitor's browser; also loads in Node for tests. */
 'use strict';
 
@@ -300,42 +300,9 @@ class Form {
   }
 }
 
-/* 3. MEMORY: a coordinate network learns one picture (the idea behind neural radiance fields) */
-class Memory {
-  constructor(size, seed) {
-    this.S = size; this.r = rng(seed); this.K = 40;
-    const g = () => Math.sqrt(-2 * Math.log(1 - this.r())) * Math.cos(6.2832 * this.r());
-    const B = Array.from({ length: this.K }, (_, i) => { const s = i < 12 ? 1.5 : 6; return [g() * s, g() * s]; });
-    const n = size * size, D = this.K * 2;
-    this.feat = new Float32Array(n * D);
-    for (let q = 0; q < n; q++) {
-      const x = (q % size) / size, y = Math.floor(q / size) / size;
-      B.forEach(([a, b], k) => { const t = 6.2832 * (a * x + b * y); this.feat[q * D + k] = Math.sin(t); this.feat[q * D + this.K + k] = Math.cos(t); });
-    }
-  }
-  learn(rgb) { this.y = rgb; this.net = new Net([this.K * 2, 64, 64, 3], 'sigmoid', this.r, 0.004); this.looks = 0; }
-  train(batches) {
-    const n = this.S * this.S, D = this.K * 2;
-    for (let b = 0; b < batches; b++) {
-      for (let i = 0; i < 64; i++) {
-        const q = Math.floor(this.r() * n);
-        this.net.forward(this.feat.subarray(q * D, q * D + D)); this.net.backward(this.y.subarray(q * 3, q * 3 + 3));
-      }
-      this.net.step(64);
-    }
-    this.looks += batches * 64;
-    this.net.lr = this.looks > 150000 ? 0.0008 : this.looks > 60000 ? 0.002 : 0.004;
-  }
-  recall() {
-    const n = this.S * this.S, D = this.K * 2, rgb = new Float32Array(n * 3); let e = 0;
-    for (let q = 0; q < n; q++) { const v = this.net.forward(this.feat.subarray(q * D, q * D + D)); for (let c = 0; c < 3; c++) { rgb[q * 3 + c] = v[c]; e += (v[c] - this.y[q * 3 + c]) ** 2; } }
-    return { rgb, error: Math.sqrt(e / (n * 3)) };
-  }
-}
-
-if (typeof module !== 'undefined') module.exports = { rng, Net, Sketch, Form, Memory, SHAPES, handDraw, rasterise, KE };
+if (typeof module !== 'undefined') module.exports = { rng, Net, Sketch, Form, SHAPES, handDraw, rasterise, KE };
 else {
-  let tool = null, kind = '', run = false, last = 0, turn = 0;
+  let tool = null, kind = '', run = false, turn = 0;
   const job = {
     sketch() {
       run = tool.seen < 14400;
@@ -346,20 +313,13 @@ else {
       tool.step(); run = tool.iter < 90 && !(tool.iter > 25 && tool.change < 0.02);
       postMessage({ x: Float32Array.from(tool.x), iter: tool.iter, gain: tool.gain, load: tool.load, kind: tool.kind, done: !run });
     },
-    memory() {
-      const t = Date.now(); while (Date.now() - t < 40) tool.train(2);
-      if (Date.now() - last < 160) return;
-      last = Date.now(); run = tool.looks < 400000;
-      postMessage({ ...tool.recall(), looks: tool.looks, size: tool.net.size, done: !run });
-    }
   };
   const go = my => { if (run && my === turn) { job[kind](); setTimeout(go, 16, my); } };
   onmessage = ({ data: d }) => {
-    if (d.start) { kind = d.start; tool = kind === 'sketch' ? new Sketch(d.seed) : kind === 'form' ? new Form(d.nx, d.ny, 0.25) : new Memory(d.size, d.seed); }
+    if (d.start) { kind = d.start; tool = kind === 'sketch' ? new Sketch(d.seed) : new Form(d.nx, d.ny, 0.25); }
     if (d.strokes) postMessage({ guess: tool.read(d.strokes) });
     if (d.example) postMessage({ example: handDraw(Math.floor(Math.random() * SHAPES.length), Math.random) });
     if (d.place) tool.set(d.place, d.lx, d.ly);
-    if (d.rgb) tool.learn(d.rgb);
     if ('run' in d) { run = d.run; turn++; go(turn); }
   };
 }

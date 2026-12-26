@@ -7,3 +7,39 @@
 .space .row, .space .read { max-width: 26rem; }
 .space .big { color: var(--hot); }
 @media (max-width: 1000px) { .space { min-height: 110svh; } }
+
+#scan-film { width: min(100%, 20rem); height: auto; border-radius: .75rem; background: var(--panel); }
+.space { min-height: max(100svh, 54rem); }
+.space .say { max-width: 27rem; gap: .9rem; }
+.space .say a, .space .say label { pointer-events: auto; }
+.space h2 + .lead { margin-bottom: .2rem; }
+@media (max-width: 1000px) { .space { padding-top: 62vh; } }
+.memory { padding: clamp(4rem, 10vh, 8rem) var(--pad); display: grid; gap: clamp(1.5rem, 4vh, 2.5rem); }
+.memory-head { display: grid; grid-template-columns: 4fr 8fr; gap: 1rem clamp(2rem, 5vw, 5rem); align-items: end; }
+.memory-head .lead { max-width: 38rem; }
+#graph { display: block; width: 100%; max-height: 82svh; background: var(--panel); border-radius: 1.5rem; font: 500 15px Archivo, Arial, sans-serif; }
+#graph text { fill: #c9ced6; }
+#graph .thread { stroke: #4a5462; }
+#graph .note { cursor: pointer; }
+#graph .note circle { stroke: var(--panel); stroke-width: 3; transition: r .3s; }
+#graph .fact circle { fill: #8fb4cc; } #graph .event circle { fill: #e9c46a; } #graph .skill circle { fill: #7fd1a4; }
+#graph.asking .note:not(.lit) { opacity: .45; }
+#graph .lit circle { r: 14px; } #graph .lit text { fill: #fff; font-weight: 700; }
+#graph .mine circle { stroke: var(--paper); }
+#graph .ray { fill: none; stroke: var(--hot); stroke-width: 3; stroke-dasharray: 1; animation: reach .7s ease-out both; }
+#graph .asked path { fill: var(--hot); }
+@keyframes reach { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.memory-text { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem clamp(2rem, 5vw, 5rem); }
+.memory-text > div { display: grid; gap: 1.1rem; align-content: start; }
+.memory-text > .read { grid-column: 1 / -1; max-width: 62rem; }
+.memory-text .next { color: var(--paper); }
+#recall { justify-items: stretch; }
+#handed { padding-left: 0; list-style: none; display: grid; gap: .7rem; min-height: 8rem; }
+#handed li { display: grid; grid-template-columns: 3.4rem 1fr; font-size: 1.1rem; line-height: 1.35; }
+#handed b { color: var(--hot); font-variant-numeric: tabular-nums; }
+.memory h3 { font-size: 1.4rem; }
+.key { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; font-size: .95rem; }
+.key span::before { content: ''; display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; margin-right: .5rem; background: #8fb4cc; }
+.key .event::before { background: #e9c46a; } .key .skill::before { background: #7fd1a4; }
+@media (max-width: 800px) { .memory-head, .memory-text { grid-template-columns: minmax(0, 1fr); } #graph { max-height: none; } }
+@media (prefers-reduced-motion: reduce) { #graph .ray { animation: none; } }
