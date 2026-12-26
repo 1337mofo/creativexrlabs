@@ -1,0 +1,13 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: TypeError: Cannot read properties of null (reading 'textContent')
+    at eval (eval at evaluate (:234:30), <anonymous>:1:166)
+    at Array.map (<anonymous>)
+    at eval (eval at evaluate (:234:30), <anonymous>:1:127)
+    at UtilityScript.evaluate (<anonymous>:236:17)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at /home/runner/work/creativexrlabs/creativexrlabs/.github/check.mjs:36:230
+
+Node.js v24.24.0

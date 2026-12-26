@@ -1,0 +1,34 @@
+{
+  "scores": {
+    "performance": 1,
+    "accessibility": 1,
+    "best-practices": 1,
+    "seo": 1
+  },
+  "weak": [
+    {
+      "id": "uses-long-cache-ttl",
+      "value": "16 resources found"
+    },
+    {
+      "id": "render-blocking-resources",
+      "value": "Potential savings of 40 ms"
+    },
+    {
+      "id": "unminified-javascript",
+      "value": "Potential savings of 13 KiB"
+    },
+    {
+      "id": "modern-image-formats",
+      "value": "Potential savings of 43 KiB"
+    },
+    {
+      "id": "uses-text-compression",
+      "value": "Potential savings of 58 KiB"
+    },
+    {
+      "id": "bf-cache",
+      "value": "1 failure reason"
+    }
+  ]
+}
