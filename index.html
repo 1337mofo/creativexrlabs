@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="run.css">
 <script src="print.js" defer></script>
 <script src="app.js" defer></script>
+<script src="who.js" defer></script>
 <script src="field.js" defer></script>
 <script src="space.js" defer></script>
 <script src="hosts.js" defer></script>
@@ -44,18 +45,20 @@
   <button class="pause">Pause motion</button>
 </section>
 
-<section class="film" id="hosts">
-  <video id="film" muted loop playsinline preload="none" poster="film.jpg" width="1280" height="720" aria-label="A narrator runs through changing worlds, turning into a cheetah, an eagle and modelling clay on the way"><source src="film.mp4" type="video/mp4"><track kind="captions" src="film.vtt" srclang="en" label="English" default></video>
+<section class="film" id="cross">
+  <div class="film-head"><h2>Real to digital. Digital to real.</h2><p class="lead" id="who-text">Show customers every version, and let them choose before you make one.</p></div>
+  <video id="who-film" controls muted loop playsinline preload="none" poster="business.jpg" width="1280" height="720" aria-label="A shopkeeper turns one white running shoe into a ring of coloured ones, and a customer picks the orange pair."><source src="business.mp4" type="video/mp4"><track kind="captions" src="business.vtt" srclang="en" label="English" default></video>
   <div class="film-text">
-    <div><h2>Try to keep up with her.</h2><p>Forty seconds, one narrator, and nothing was filmed. AI made the runner, the animals, the places and the voice. It all came from one written description, in a single take.</p></div>
-    <div class="row"><button id="film-sound">Play with sound</button><button id="film-stop">Play</button><button data-at="0" aria-pressed="true">Night market</button><button data-at="6.5" aria-pressed="false">New worlds</button><button data-at="12.3" aria-pressed="false">Cheetah</button><button data-at="15.1" aria-pressed="false">Eagle</button><button data-at="18.4" aria-pressed="false">Clay</button><button data-at="22.8" aria-pressed="false">Engine</button><button data-at="35.4" aria-pressed="false">Studio</button></div>
+    <div><p class="read">These films were made with AI, to show the idea. The five tools below really work.</p></div>
+    <div class="row" id="who"><button data-film="business" aria-pressed="true">One shoe, every colour</button><button data-film="cross" aria-pressed="false">A horse and a lamp</button><a class="btn" href="#enquire">What shall we bring across?</a></div>
   </div>
 </section>
 
 <section class="run" id="run">
+  <div class="run-head"><h2>Run</h2><p class="lead">Nobody animated this animal. It started by falling over, and it is teaching itself to run on your device, right now.</p></div>
   <canvas id="race" role="img" aria-label="Animals racing. The orange one is the best runner found so far, the grey ones are its earlier attempts."></canvas>
   <div class="run-text">
-    <div><h2>Run</h2><p class="lead">Nobody animated this animal. It started by falling over, and it is teaching itself to run on your device, right now.</p><p class="use">Each round it tries 48 ways to move its legs, keeps the best and varies them. Real walking robots are also trained by trial and error in simulation. This is a simple flat animal that is rewarded for distance and for staying on its feet, not for grace.</p></div>
+    <div><p class="use">Each round it tries 48 ways to move its legs, keeps the best and varies them. Real walking robots are also trained by trial and error in simulation. This is a simple flat animal that is rewarded for distance and for staying on its feet, not for grace.</p></div>
     <div><p class="big" id="race-far">Learning</p><p class="read" id="race-read">Waiting to start</p><div class="row"><button data-world="earth" aria-pressed="true">Earth</button><button data-world="moon" aria-pressed="false">On the Moon</button><button data-world="legs" aria-pressed="false">Longer legs</button><button id="race-again">Race again</button><button class="pause">Pause motion</button></div><a class="next" href="#enquire">Have something that should learn? Tell us about it</a></div>
   </div>
 </section>
@@ -82,9 +85,9 @@
 <section class="tool flip" id="form">
   <div class="say">
     <h2>Form</h2>
-    <p class="lead">Drag the orange load. The software strips away the material that does the least work.</p>
+    <p class="lead">Drag the orange load. It grows a structure around it, from only the material that does the work.</p>
     <p>It solves the forces across 3,200 small squares, moves material to where the strain is, and repeats. Nobody drew the shape you end up with.</p>
-    <p class="use">Engineers use the same idea to design lighter brackets, frames and printed parts. This is a flat model with one load. It does not check strength, buckling or whether the part can be made.</p>
+    <p class="use">Engineers use the same idea to design lighter brackets, frames and printed parts. This is a flat model: the bridge carries its road and one load, the bracket one load. It does not check strength, buckling or whether the part can be made.</p>
     <a class="next" href="#enquire">Have a part like this? Tell us about it</a>
   </div>
   <div class="stage wide">
@@ -99,11 +102,11 @@
   </div>
 </section>
 
-<section class="film" id="cross">
-  <video controls playsinline preload="none" poster="cross.jpg" width="1280" height="720" aria-label="A wooden rocking horse passes through a sheet of glass and becomes a horse of light. A lamp drawn in light passes back and becomes brass and paper."><source src="cross.mp4" type="video/mp4"><track kind="captions" src="cross.vtt" srclang="en" label="English" default></video>
+<section class="film" id="hosts">
+  <video id="film" muted loop playsinline preload="none" poster="film.jpg" width="1280" height="720" aria-label="A narrator runs through changing worlds, turning into a cheetah, an eagle and modelling clay on the way"><source src="film.mp4" type="video/mp4"><track kind="captions" src="film.vtt" srclang="en" label="English" default></video>
   <div class="film-text">
-    <div><h2>Real to digital. Digital to real.</h2><p>That is the whole of our work. An object, a machine or a place becomes something people can open, turn and learn from. An idea on a screen becomes something you can pick up. This film was made with AI, to show the idea.</p></div>
-    <div class="row"><a class="btn" href="#enquire">What shall we bring across?</a></div>
+    <div><h2>Try to keep up with her.</h2><p>Forty seconds, one narrator, and nothing was filmed. AI made the runner, the animals, the places and the voice. It all came from one written description, in a single take.</p></div>
+    <div class="row"><button id="film-sound">Play with sound</button><button id="film-stop">Play</button><button data-at="0" aria-pressed="true">Night market</button><button data-at="6.5" aria-pressed="false">New worlds</button><button data-at="12.3" aria-pressed="false">Cheetah</button><button data-at="15.1" aria-pressed="false">Eagle</button><button data-at="18.4" aria-pressed="false">Clay</button><button data-at="22.8" aria-pressed="false">Engine</button><button data-at="35.4" aria-pressed="false">Studio</button></div>
   </div>
 </section>
 
