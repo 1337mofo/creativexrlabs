@@ -66,8 +66,38 @@ document.querySelectorAll('.pause').forEach(b => b.addEventListener('click', fli
   const NX = 80, NY = 40, S = 10, OX = 40, OY = 70, cv = $('truss'), g = cv.getContext('2d');
   const w = new Worker('lab.js'), skin = Object.assign(document.createElement('canvas'), { width: NX * 5, height: NY * 5 }), sg = skin.getContext('2d'), px = sg.createImageData(NX * 5, NY * 5);
   let kind = 'bridge', load = [0.5, 0.6], x = null, drag = false, started = false, touched = false;
+  const ROADY = 0.6, SHELF = 0;
+  const box = (col, ...r) => { g.fillStyle = col; g.fillRect(...r); }, disc = (col, a, b, r) => { g.fillStyle = col; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill(); }, poly = (col, q) => { g.fillStyle = col; g.beginPath(); q.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](a, b)); g.closePath(); g.fill(); };
+  // Where it stands: a gorge with a road, or a wall. The grown part is drawn between this and what it carries
+  const behind = () => {
+    if (kind === 'bridge') {
+      const sky = g.createLinearGradient(0, 0, 0, 500); sky.addColorStop(0, '#8fb4cc'); sky.addColorStop(1, '#e6e2d6'); g.fillStyle = sky; g.fillRect(0, 0, 880, 500);
+      poly('#a9bcc2', [[0, 330], [90, 262], [190, 306], [320, 236], [470, 312], [600, 254], [730, 304], [880, 246], [880, 500], [0, 500]]);
+      box('#4f8199', 0, 452, 880, 48); for (let i = 0; i < 12; i++) box('#79a5b8', 70 + i * 67, 463 + i % 3 * 11, 34, 2);
+      const y = OY + ROADY * 400;
+      for (const m of [a => a, a => 880 - a]) { poly('#6d5f50', [[0, y], [36, y], [32, 350], [40, 404], [80, 404], [92, 500], [0, 500]].map(([a, b]) => [m(a), b])); poly('#857564', [[0, y], [20, y], [14, 370], [26, 500], [0, 500]].map(([a, b]) => [m(a), b])); }
+    } else {
+      box('#d9d3c7', 0, 0, 880, 500); box('#a9553c', 0, 0, 38, 500);
+      for (let r = 0; r < 21; r++) { box('#c9b8a6', 0, r * 24, 38, 2); box('#c9b8a6', r % 2 ? 12 : 27, r * 24, 2, 24); }
+    }
+  };
+  const front = () => {
+    const at = OX + load[0] * 800;
+    if (kind === 'bridge') {
+      const y = OY + ROADY * 400 + 5; box('#30343b', 0, y - 7, 880, 14); for (let i = 0; i < 22; i++) box('#eceae4', 8 + i * 40, y - 1, 20, 2);
+      box('#59616d', 0, y - 21, 880, 2); for (let i = 0; i < 45; i++) box('#59616d', i * 20, y - 21, 2, 14);
+      // the truck is the load
+      const a = Math.max(48, Math.min(832, at)); box('#ff5a1f', a - 44, y - 53, 58, 38); poly('#e04510', [[a + 17, y - 15], [a + 17, y - 45], [a + 34, y - 45], [a + 45, y - 30], [a + 45, y - 15]]); poly('#dcebf2', [[a + 23, y - 40], [a + 32, y - 40], [a + 39, y - 30], [a + 23, y - 30]]);
+      for (const o of [-30, -14, 31]) { disc('#14171c', a + o, y - 14, 8); disc('#a3a9b3', a + o, y - 14, 3); }
+    } else {
+      box('#5b626d', 38, OY - 8, 12, 416); for (const b of [22, 130, 270, 378]) { disc('#2b3038', 44, OY + b, 9); disc('#c6cad0', 44, OY + b, 5); }
+      const y = OY - 2; box('#9a6b43', 40, y - 14, 828, 14); box('#b98556', 40, y - 14, 828, 4);
+      const a = Math.min(818, at); poly('#ff5a1f', [[a - 30, y - 50], [a + 30, y - 50], [a + 23, y - 14], [a - 23, y - 14]]); box('#e04510', a - 33, y - 55, 66, 8);
+    }
+    if (!touched) { g.font = '600 26px Archivo, Arial, sans-serif'; g.fillStyle = '#14171c'; g.textAlign = at > 600 ? 'right' : 'left'; g.fillText(kind === 'bridge' ? 'Drag the truck' : 'Drag the weight', at + (at > 600 ? -58 : 58), OY + (kind === 'bridge' ? ROADY * 400 - 30 : -30)); g.textAlign = 'left'; }
+  };
   const paint = () => {
-    g.clearRect(0, 0, 880, 500); g.fillStyle = '#0b0d10'; g.fillRect(0, 0, 880, 500);
+    behind();
     if (x) {
       const W = NX * 5, H = NY * 5;
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -75,18 +105,13 @@ document.querySelectorAll('.pause').forEach(b => b.addEventListener('click', fli
         const i0 = a | 0, j0 = b | 0, i1 = Math.min(NX - 1, i0 + 1), j1 = Math.min(NY - 1, j0 + 1), s = a - i0, t = b - j0;
         const v = (x[i0 * NY + j0] * (1 - s) + x[i1 * NY + j0] * s) * (1 - t) + (x[i0 * NY + j1] * (1 - s) + x[i1 * NY + j1] * s) * t;
         const k = Math.max(0, Math.min(1, (v - 0.15) / 0.5)), o = (j * W + i) * 4;
-        px.data[o] = 236; px.data[o + 1] = 234; px.data[o + 2] = 228; px.data[o + 3] = 255 * k * k * (3 - 2 * k);
+        px.data[o] = 34; px.data[o + 1] = 52; px.data[o + 2] = 74; px.data[o + 3] = 255 * k * k * (3 - 2 * k);
       }
       sg.putImageData(px, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(skin, OX, OY, NX * S, NY * S);
     }
-    g.fillStyle = '#6f7a8c';
-    if (kind === 'bridge') { g.fillRect(OX - 14, OY + 400, 48, 14); g.fillRect(OX + 766, OY + 400, 48, 14); } else g.fillRect(OX - 16, OY, 14, 400);
-    const lx = OX + load[0] * 800, ly = OY + load[1] * 400;
-    g.fillStyle = '#ff5a1f'; g.beginPath(); g.moveTo(lx, ly); for (const [a, b] of [[-22, 30], [-8, 30], [-8, 64], [8, 64], [8, 30], [22, 30]]) g.lineTo(lx + a, ly - b); g.fill();
-    g.beginPath(); g.arc(lx, ly, 13, 0, 7); g.fill();
-    if (!touched) { g.font = '600 30px Archivo, Arial, sans-serif'; g.fillText('Drag me', lx + 36, ly - 30); }
+    front();
   };
-  const limit = () => { const b = kind === 'bridge'; load = [Math.max(b ? 0.08 : 0.35, Math.min(b ? 0.92 : 1, load[0])), Math.max(0, Math.min(b ? 0.8 : 1, load[1]))]; };
+  const limit = () => { const b = kind === 'bridge'; load = [Math.max(b ? 0.08 : 0.35, Math.min(b ? 0.92 : 1, load[0])), b ? ROADY : SHELF]; };
   // One request at a time, so that a slow phone never falls behind the finger
   let busy = false, next = false;
   const send = () => { busy = true; next = false; w.postMessage({ place: kind, lx: load[0], ly: load[1], run: true }); };
@@ -103,11 +128,11 @@ document.querySelectorAll('.pause').forEach(b => b.addEventListener('click', fli
   cv.addEventListener('pointermove', e => { if (drag) move(e); });
   for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { drag = false; });
   cv.addEventListener('keydown', e => {
-    const d = { ArrowLeft: [-0.04, 0], ArrowRight: [0.04, 0], ArrowUp: [0, -0.08], ArrowDown: [0, 0.08] }[e.key];
+    const d = { ArrowLeft: [-0.04, 0], ArrowRight: [0.04, 0] }[e.key];
     if (d) { e.preventDefault(); load = [load[0] + d[0], load[1] + d[1]]; place(); }
   });
   const pick = (k, at) => () => { kind = k; load = at; for (const n of ['bridge', 'bracket']) $(n).setAttribute('aria-pressed', n === k); place(); };
-  $('bridge').onclick = pick('bridge', [0.5, 0.6]); $('bracket').onclick = pick('bracket', [1, 0.5]);
+  $('bridge').onclick = pick('bridge', [0.5, 0.6]); $('bracket').onclick = pick('bracket', [0.95, 0]);
   $('print').onclick = () => {
     const href = URL.createObjectURL(new Blob([printable(x, NX, NY)], { type: 'model/stl' }));
     Object.assign(document.createElement('a'), { href, download: `creative-xr-labs-${kind}.stl` }).click(); setTimeout(() => URL.revokeObjectURL(href), 20000);

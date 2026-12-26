@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Creative XR Labs | AI you can put your hands on</title>
-<meta name="description" content="A cross reality studio. We make digital products from real things, and real products from things that exist only on a screen. Try five working AI tools in your browser.">
+<meta name="description" content="From digital idea to real product, or real product to digital asset. Creative XR Labs is a cross reality studio. Try five working AI tools in your browser.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; base-uri 'none'; form-action 'self' mailto:">
 <link rel="canonical" href="https://creativexrlabs.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Creative XR Labs: AI you can put your hands on">
-<meta property="og:description" content="Five working AI instruments that run on your own device. Watch one learn to run.">
+<meta property="og:description" content="From digital idea to real product, or real product to digital asset. Try five working AI tools.">
 <meta property="og:url" content="https://creativexrlabs.com/">
 <meta name="theme-color" content="#0b0d10">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -39,7 +39,7 @@
   <canvas id="field" aria-hidden="true"></canvas>
   <div class="hero-text">
     <h1>AI you can put your hands on.</h1>
-    <p>We make digital products from real things, and real products from things that exist only on a screen. Try five working tools below. What you draw or open stays on your device.</p>
+    <p>From digital idea to real product, or real product to digital asset: Creative XR Labs is the answer. Try five working tools below. What you draw or open stays on your device.</p>
     <div class="row"><a class="btn" href="#run">Watch it learn to run</a><a class="btn ghost" href="#build">What we can build for you</a></div>
   </div>
   <button class="pause">Pause motion</button>
@@ -55,10 +55,10 @@
 </section>
 
 <section class="run" id="run">
-  <div class="run-head"><h2>Run</h2><p class="lead">Nobody animated this animal. It started by falling over, and it is teaching itself to run on your device, right now.</p></div>
-  <canvas id="race" role="img" aria-label="Animals racing. The orange one is the best runner found so far, the grey ones are its earlier attempts."></canvas>
+  <div class="run-head"><h2>Run</h2><p class="lead">Nobody programmed this machine to run. It is working it out by trial and error, on your device, right now.</p></div>
+  <canvas id="race" role="img" aria-label="A simulated four-legged machine on a test bench. Above it, a chart of every attempt so far. Thin outlines show its earlier attempts."></canvas>
   <div class="run-text">
-    <div><p class="use">Each round it tries 48 ways to move its legs, keeps the best and varies them. Real walking robots are also trained by trial and error in simulation. This is a simple flat animal that is rewarded for distance and for staying on its feet, not for grace.</p></div>
+    <div><p class="use">Each round it tries 48 ways to move its legs, keeps the best and varies them. Real walking robots are also trained by trial and error in simulation. Early attempts fall, and those failures are what it learns from. This is a simple flat model, rewarded for distance and for staying on its feet and charged for effort.</p></div>
     <div><p class="big" id="race-far">Learning</p><p class="read" id="race-read">Waiting to start</p><div class="row"><button data-world="earth" aria-pressed="true">Earth</button><button data-world="moon" aria-pressed="false">On the Moon</button><button data-world="legs" aria-pressed="false">Longer legs</button><button id="race-again">Race again</button><button class="pause">Pause motion</button></div><a class="next" href="#enquire">Have something that should learn? Tell us about it</a></div>
   </div>
 </section>
@@ -85,17 +85,17 @@
 <section class="tool flip" id="form">
   <div class="say">
     <h2>Form</h2>
-    <p class="lead">Drag the orange load. It grows a structure around it, from only the material that does the work.</p>
+    <p class="lead">Drag the orange truck across the bridge, or the weight along the shelf. The structure that carries it grows again in front of you.</p>
     <p>It solves the forces across 3,200 small squares, moves material to where the strain is, and repeats. Nobody drew the shape you end up with.</p>
     <p class="use">Engineers use the same idea to design lighter brackets, frames and printed parts. This is a flat model: the bridge carries its road and one load, the bracket one load. It does not check strength, buckling or whether the part can be made.</p>
     <a class="next" href="#enquire">Have a part like this? Tell us about it</a>
   </div>
   <div class="stage wide">
-    <canvas id="truss" width="880" height="500" tabindex="0" role="application" aria-label="Structure. Move the load with the arrow keys."></canvas>
+    <canvas id="truss" width="880" height="500" tabindex="0" role="application" aria-label="Structure. Move the load with the left and right arrow keys."></canvas>
     <div class="under">
       <p class="big" id="gain">Growing</p>
       <p class="read" id="form-read">The first rounds are always weak. Watch it improve.</p>
-      <div class="row"><button id="bridge" aria-pressed="true">Bridge</button><button id="bracket" aria-pressed="false">Wall bracket</button><button id="print" disabled>Download to 3D print</button></div>
+      <div class="row"><button id="bridge" aria-pressed="true">Bridge</button><button id="bracket" aria-pressed="false">Shelf bracket</button><button id="print" disabled>Download to 3D print</button></div>
       <p class="read small">The print file (STL, 80 mm wide) is a model for your desk, not a load-bearing part.</p>
       <p class="hear" id="form-hear" role="status"></p>
     </div>
