@@ -47,8 +47,8 @@ const RUN = (() => {
     }
     get x() { return (this.p[0] + this.p[4]) / 2; }
   }
-  // how far it gets, with a price for effort and for falling
-  const score = (gene, world, secs = 8) => { const b = new Body(gene, world); let n = secs / DT; while (n-- > 0 && !b.down) b.step(); const x = b.x - .5; return Number.isFinite(x) ? x + (b.down ? -1 + b.t * .3 : secs * .3) - b.work * .02 : -9; };
+  // how far it gets, with a price for effort, for crouching and for falling
+  const score = (gene, world, secs = 8) => { const b = new Body(gene, world); let n = secs / DT, low = 0; const tall = .85 * world.legs; while (n-- > 0 && !b.down) { b.step(); low += Math.max(0, tall - b.p[5]) + Math.max(0, tall - b.p[1]); } const x = b.x - .5; return Number.isFinite(x) ? x + (b.down ? -1 + b.t * .3 : secs * .3) - b.work * .02 - low * DT * 6 : -9; };
   // Learning: try many variations, keep the best quarter, let the next round vary around them
   class Learner {
     constructor(world, rnd = Math.random) { this.world = world; this.rnd = rnd; this.mean = first.slice(); this.wide = this.mean.map(() => .5); this.round = 0; this.tries = 0; this.best = null; this.top = -99; }
@@ -101,7 +101,6 @@ if (typeof document !== 'undefined') (() => {
   // The drawing is a test bench: one machine with visible motors, its earlier selves as thin outlines, and the learning itself on top
   const line = (p, a, b) => { c.beginPath(); c.moveTo(p[2 * a], p[2 * a + 1]); c.lineTo(p[2 * b], p[2 * b + 1]); c.stroke(); };
   const dot = (x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, T); c.fill(); };
-  const outline = (b, col) => { c.strokeStyle = col; c.lineWidth = .018; c.lineCap = 'round'; for (const [a, e] of RUN.bones) line(b.p, a, e); };
   const machine = (b, down) => {
     const p = b.p, hot = down ? '#a3a9b3' : '#ff5a1f'; c.lineCap = 'round'; c.lineJoin = 'round';
     const leg = (path, near) => {
@@ -130,22 +129,16 @@ if (typeof document !== 'undefined') (() => {
     for (let y = base - u / 2; y > H * .44; y -= u / 2) { c.strokeStyle = '#181c23'; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
     c.fillStyle = '#eceae4'; c.fillRect(0, base, W, 2 * d);
     // every attempt is one dot, a column for each round, higher is better
-    const top = pad + size * 1.9, foot = H * .4, wide = small ? W - 2 * pad : W * .56 - pad;
-    say('Every attempt so far, better ones higher', pad, pad + size * .6, '#eceae4');
+    const top = pad + size * 1.9, foot = H * .4, wide = W - 2 * pad;
+    say(small ? 'Every attempt. Orange: best of each round' : 'Every attempt is a dot, and higher is better. Orange: the best of each round', pad, pad + size * .6, '#eceae4');
     let lo = 0, hi = 4; for (const r of rounds) for (const s of r) if (s > hi) hi = s;
     const py = s => foot - (Math.max(lo, Math.min(hi, s + 1)) - lo) / (hi + 1 - lo) * (foot - top), px = i => pad + (i + .5) / 90 * wide;
     c.strokeStyle = '#3a414c'; c.lineWidth = d; c.beginPath(); c.moveTo(pad, foot + 5 * d); c.lineTo(pad + wide, foot + 5 * d); c.stroke();
     const r0 = (small ? 1 : 1.6) * d; c.fillStyle = 'rgb(163 169 179 / .5)';
     rounds.forEach((r, i) => { for (const s of r) c.fillRect(px(i) - r0, py(s) - r0, 2 * r0, 2 * r0); });
     c.strokeStyle = '#ff5a1f'; c.lineWidth = 2.5 * d; c.lineJoin = 'round'; c.beginPath(); rounds.forEach((r, i) => c[i ? 'lineTo' : 'moveTo'](px(i), py(r[0]))); c.stroke();
-    // the whole of what it knows: 21 numbers
-    if (!small && lead) {
-      const x0 = W * .64, w = W - pad - x0, mid = (top + foot) / 2, s = w / 21, g = lead.body.g;
-      say('All it has learned: these 21 numbers', x0, pad + size * .6, '#eceae4'); c.fillStyle = '#3a414c'; c.fillRect(x0, mid, w, d);
-      g.forEach((v, i) => { const h = Math.max(-1, Math.min(1, v / 2)) * (foot - top) / 2; c.fillStyle = '#eceae4'; c.fillRect(x0 + s * (i + .2), h > 0 ? mid - h : mid, s * .6, Math.max(d, Math.abs(h))); });
-    }
     lanes.forEach((r, i) => {
-      const b = r.body, now = i === count - 1; c.save(); c.translate(X(0), base); c.scale(u, -u); now ? machine(b, b.down) : outline(b, i ? '#8a909c' : '#646b77'); c.restore();
+      const b = r.body, now = i === count - 1; c.save(); c.translate(X(0), base); c.scale(u, -u); c.globalAlpha = now ? 1 : i ? .3 : .16; machine(b, b.down || !now); c.restore();
     });
     if (lead) { const lx = Math.max(pad + 70 * d, Math.min(W - pad - 70 * d, X(lead.body.x))), y = H * .44 + size * 1.6; say(lead.body.down ? `Attempt ${lead.tries.toLocaleString('en')}: test stopped at ${Math.max(0, lead.body.x - .5).toFixed(1)} m` : `Attempt ${lead.tries.toLocaleString('en')}`, small ? W / 2 : lx, y, lead.body.down ? '#eceae4' : '#ff5a1f', 'center', 650); }
   };
@@ -154,7 +147,7 @@ if (typeof document !== 'undefined') (() => {
     clock += dt; const lead = lanes[lanes.length - 1];
     for (const r of lanes) { let n = Math.min(12, Math.floor((clock - r.body.t) / RUN.DT)); if (r.body.down && r.over > .5) continue; while (n-- > 0) r.body.step(); if (r.body.down) r.over += dt; }
     const x = lead.body.x; cam += (x - cam) * Math.min(1, dt * 5);
-    const run = Math.max(0, x - .5); if (run > most) most = run; far.textContent = `${run.toFixed(1)} metres`; frame();
+    const run = Math.max(0, x - .5); if (run > most) most = run; far.textContent = `This run: ${run.toFixed(1)} metres`; frame();
     if (clock > 10 || lead.body.down) wait += dt; if (wait > 1.1) { tell(); if (calm) once = false; race(); }
   };
   document.querySelectorAll('[data-world]').forEach(b => b.onclick = () => { learn(b.dataset.world); });

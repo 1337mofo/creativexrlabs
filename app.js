@@ -4,7 +4,6 @@ const ENQUIRIES_TO = 'steve@creativexrlabs.com';
 
 const $ = id => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const seed = () => Math.floor(Math.random() * 1e9);
 // Calls back with true or false as an element enters or leaves the screen
 const watch = (el, fn, margin = '0px') => new IntersectionObserver(es => fn(es[es.length - 1].isIntersecting), { rootMargin: margin }).observe(el);
 
@@ -15,51 +14,6 @@ const flip = () => {
   document.querySelectorAll('.pause').forEach(o => { o.textContent = still() ? 'Resume motion' : 'Pause motion'; });
 };
 document.querySelectorAll('.pause').forEach(b => b.addEventListener('click', flip));
-
-/* Sketch */
-(() => {
-  const NAMES = ['circle', 'square', 'triangle', 'star', 'heart', 'spiral', 'lightning', 'infinity'];
-  const cv = $('pad'), g = cv.getContext('2d'), bars = $('bars'), say = $('verdict'), read = $('sketch-read'), hint = $('pad-hint');
-  const rows = NAMES.map(n => { const [li, bar, pc] = ['li', 'i', 'b'].map(t => document.createElement(t)); li.append(n, bar, pc); bars.append(li); return { li, bar, pc }; });
-  const show = (r, v, top) => { r.li.className = top ? 'top1' : ''; r.bar.style.setProperty('--v', Math.max(0.01, v)); r.pc.textContent = Math.round(v * 100) + '%'; };
-  const w = new Worker('lab.js');
-  let strokes = [], pen = null, finger = 0, film = 0, ready = false, started = false;
-  const ink = () => {
-    g.clearRect(0, 0, 640, 640); g.lineWidth = 15; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#0b0d10';
-    for (const s of strokes) { g.beginPath(); s.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); if (s.length === 1) g.lineTo(s[0][0] + 0.1, s[0][1]); g.stroke(); }
-    hint.hidden = strokes.length > 0;
-  };
-  const ask = () => { const s = strokes.filter(q => q.length > 2); if (s.length) w.postMessage({ strokes: s }); };
-  const clear = () => { film++; pen = null; strokes = []; ink(); rows.forEach(r => show(r, 0)); say.textContent = ready ? 'Ready when you are' : 'Learning'; };
-  const spot = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 640, (e.clientY - b.top) / b.height * 640]; };
-  cv.addEventListener('pointerdown', e => { if (pen) return; cv.setPointerCapture(e.pointerId); if (strokes.fresh) clear(); finger = e.pointerId; pen = [spot(e)]; strokes.push(pen); ink(); });
-  cv.addEventListener('pointermove', e => { if (pen && e.pointerId === finger) { pen.push(spot(e)); ink(); } });
-  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (pen && e.pointerId === finger) { pen = null; ask(); } });
-  const begin = () => w.postMessage({ start: 'sketch', seed: seed(), run: true });
-  w.onmessage = ({ data: d }) => {
-    if (d.seen) {
-      ready = !!d.done;
-      read.textContent = `${d.seen.toLocaleString('en')} shapes studied. Reads ${Math.round(d.score * 100)}% of its own new drawings correctly.`;
-      if (!strokes.length) say.textContent = ready ? 'Ready when you are' : 'Learning'; else ask();
-    }
-    if (d.guess && strokes.length) {
-      const best = d.guess.indexOf(Math.max(...d.guess)), p = d.guess[best];
-      rows.forEach((r, i) => show(r, d.guess[i], i === best));
-      const word = `${p > 0.85 ? 'Closest match:' : 'Not sure. Perhaps'} ${NAMES[best]}`;
-      if (say.textContent !== word) say.textContent = word;
-    }
-    if (d.example && !pen) {
-      const mine = ++film;
-      const pts = d.example.map(([x, y]) => [320 + x * 190, 320 + y * 190]); let i = calm ? pts.length : 2;
-      const grow = () => { if (mine !== film) return; strokes = [pts.slice(0, i)]; strokes.fresh = true; ink(); if (i < pts.length) { i += 2; requestAnimationFrame(grow); } else ask(); };
-      grow();
-    }
-  };
-  $('pad-clear').onclick = clear;
-  $('pad-example').onclick = () => w.postMessage({ example: true });
-  $('pad-again').onclick = () => { ready = false; begin(); };
-  watch($('sketch'), v => { if (v && !started) { started = true; begin(); } });
-})();
 
 /* Form */
 (() => {
@@ -94,7 +48,7 @@ document.querySelectorAll('.pause').forEach(b => b.addEventListener('click', fli
       const y = OY - 2; box('#9a6b43', 40, y - 14, 828, 14); box('#b98556', 40, y - 14, 828, 4);
       const a = Math.min(818, at); poly('#ff5a1f', [[a - 30, y - 50], [a + 30, y - 50], [a + 23, y - 14], [a - 23, y - 14]]); box('#e04510', a - 33, y - 55, 66, 8);
     }
-    if (!touched) { g.font = '600 26px Archivo, Arial, sans-serif'; g.fillStyle = '#14171c'; g.textAlign = at > 600 ? 'right' : 'left'; g.fillText(kind === 'bridge' ? 'Drag the truck' : 'Drag the weight', at + (at > 600 ? -58 : 58), OY + (kind === 'bridge' ? ROADY * 400 - 30 : -30)); g.textAlign = 'left'; }
+    if (!touched) { g.font = '600 26px Archivo, Arial, sans-serif'; g.fillStyle = '#14171c'; g.textAlign = at > 600 ? 'right' : 'left'; const t = kind === 'bridge' ? 'Drag the truck' : 'Drag the weight', wide = g.measureText(t).width + 28, tx = at > 600 ? at - 52 - wide : at + 52, ty = OY + (kind === 'bridge' ? ROADY * 400 - 64 : -56); g.textAlign = 'left'; g.fillStyle = '#ecebe6'; g.beginPath(); g.roundRect ? g.roundRect(tx, ty, wide, 40, 20) : g.rect(tx, ty, wide, 40); g.fill(); g.fillStyle = '#14171c'; g.fillText(t, tx + 14, ty + 29); g.textAlign = 'left'; }
   };
   const paint = () => {
     behind();
@@ -111,7 +65,7 @@ document.querySelectorAll('.pause').forEach(b => b.addEventListener('click', fli
     }
     front();
   };
-  const limit = () => { const b = kind === 'bridge'; load = [Math.max(b ? 0.08 : 0.35, Math.min(b ? 0.92 : 1, load[0])), b ? ROADY : SHELF]; };
+  const limit = () => { const b = kind === 'bridge'; load = [Math.max(b ? 0.08 : 0.6, Math.min(b ? 0.92 : 1, load[0])), b ? ROADY : SHELF]; };
   // One request at a time, so that a slow phone never falls behind the finger
   let busy = false, next = false;
   const send = () => { busy = true; next = false; w.postMessage({ place: kind, lx: load[0], ly: load[1], run: true }); };

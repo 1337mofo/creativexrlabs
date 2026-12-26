@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Creative XR Labs | AI you can put your hands on</title>
 <meta name="description" content="From digital idea to real product, or real product to digital asset. Creative XR Labs is a cross reality studio. Try five working AI tools in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; base-uri 'none'; form-action 'self' mailto:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://see.creativexrlabs.com; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; base-uri 'none'; form-action 'self' mailto:">
 <link rel="canonical" href="https://creativexrlabs.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Creative XR Labs: AI you can put your hands on">
@@ -23,6 +23,7 @@
 <script src="print.js" defer></script>
 <script src="app.js" defer></script>
 <script src="who.js" defer></script>
+<script src="sketch.js" defer></script>
 <script src="field.js" defer></script>
 <script src="space.js" defer></script>
 <script src="hosts.js" defer></script>
@@ -40,7 +41,7 @@
   <canvas id="field" aria-hidden="true"></canvas>
   <div class="hero-text">
     <h1>AI you can put your hands on.</h1>
-    <p>From digital idea to real product, or real product to digital asset: Creative XR Labs is the answer. Try five working tools below. What you draw or open stays on your device.</p>
+    <p>From digital idea to real product, or real product to digital asset: Creative XR Labs is the answer. Try five working tools below.</p>
     <div class="row"><a class="btn" href="#run">Watch it learn to run</a><a class="btn ghost" href="#build">What we can build for you</a></div>
   </div>
   <button class="pause">Pause motion</button>
@@ -48,18 +49,18 @@
 
 <section class="film" id="cross">
   <div class="film-head"><h2>Real to digital. Digital to real.</h2><p class="lead" id="who-text">Show customers every version, and let them choose before you make one.</p></div>
-  <video id="who-film" controls muted loop playsinline preload="none" poster="business.jpg" width="1280" height="720" aria-label="A shopkeeper turns one white running shoe into a ring of coloured ones, and a customer picks the orange pair."><source src="business.mp4" type="video/mp4"><track kind="captions" src="business.vtt" srclang="en" label="English" default></video>
+  <video id="who-film" controls muted loop playsinline preload="none" poster="shoe.jpg" width="1280" height="720" aria-label="A shopkeeper turns one white running shoe into a ring of coloured ones, and a customer picks the orange pair."><source src="shoe.mp4" type="video/mp4"><track kind="captions" src="shoe.vtt" srclang="en" label="English" default></video>
   <div class="film-text">
     <div><p class="read">These films were made with AI, to show the idea. The five tools below really work.</p></div>
-    <div class="row" id="who"><button data-film="business" aria-pressed="true">One shoe, every colour</button><button data-film="cross" aria-pressed="false">A horse and a lamp</button><a class="btn" href="#enquire">What shall we bring across?</a></div>
+    <div class="row" id="who"><button data-film="shoe" aria-pressed="true">For businesses</button><button data-film="phones" aria-pressed="false">For founders</button><button data-film="skate" aria-pressed="false">For makers</button><button data-film="cross" aria-pressed="false">For the curious</button><a class="btn" href="#enquire">What shall we bring across?</a></div>
   </div>
 </section>
 
 <section class="run" id="run">
   <div class="run-head"><h2>Run</h2><p class="lead">Nobody programmed this machine to run. It is working it out by trial and error, on your device, right now.</p></div>
-  <canvas id="race" role="img" aria-label="A simulated four-legged machine on a test bench. Above it, a chart of every attempt so far. Thin outlines show its earlier attempts."></canvas>
+  <canvas id="race" role="img" aria-label="A simulated four-legged machine on a test bench. Above it, a chart of every attempt so far. Faint copies show its earlier attempts."></canvas>
   <div class="run-text">
-    <div><p class="use">Each round it tries 48 ways to move its legs, keeps the best and varies them. Real walking robots are also trained by trial and error in simulation. Early attempts fall, and those failures are what it learns from. This is a simple flat model, rewarded for distance and for staying on its feet and charged for effort.</p></div>
+    <div><p class="use">Each round it tries 48 ways to move its legs, keeps the best and varies them. Real walking robots are also trained by trial and error in simulation. Early attempts fall, and those failures are what it learns from. This is a simple flat model, rewarded for distance and for staying up on its feet, and charged for effort.</p></div>
     <div><p class="big" id="race-far">Learning</p><p class="read" id="race-read">Waiting to start</p><div class="row"><button data-world="earth" aria-pressed="true">Earth</button><button data-world="moon" aria-pressed="false">On the Moon</button><button data-world="legs" aria-pressed="false">Longer legs</button><button id="race-again">Race again</button><button class="pause">Pause motion</button></div><a class="next" href="#enquire">Have something that should learn? Tell us about it</a></div>
   </div>
 </section>
@@ -67,18 +68,18 @@
 <section class="tool" id="sketch">
   <div class="say">
     <h2>Sketch</h2>
-    <p class="lead">This neural network did not exist until you scrolled here. It is teaching itself from shapes it draws on its own.</p>
-    <p>Draw a circle, square, triangle, star, heart, spiral, lightning bolt or infinity sign. It knows only those eight. Draw a house and it will still pick one, which is how AI gets things wrong.</p>
-    <p class="use">Reading a gauge or spotting a defect also starts with learning from examples. It takes a larger model and photographs of your own cases.</p>
-    <a class="next" href="#enquire">Planning an exhibit? Tell us about it</a>
+    <p class="lead">Draw anything. AI predicts what it is, and changes its mind as you add lines.</p>
+    <p>It has no list of shapes to choose from. It reads your lines, tells you which ones gave it away, and says what your drawing could become as a real product.</p>
+    <p class="use">Each time you pause, the drawing goes to an open AI model running at Cloudflare. We keep no copy.</p>
+    <a class="next" href="#enquire">Have a sketch worth making? Tell us about it</a>
   </div>
   <div class="stage">
     <div class="pad"><canvas id="pad" width="640" height="640" role="img" aria-label="Drawing area. Use the example button if you cannot draw here."></canvas><p class="hint" id="pad-hint">Draw here</p></div>
     <div class="side">
-      <p class="verdict" id="verdict" aria-live="polite">Learning</p>
-      <ul class="bars" id="bars"></ul>
-      <p class="read" id="sketch-read">Waiting to start</p>
-      <div class="row"><button id="pad-example">Draw one for me</button><button id="pad-clear">Clear</button><button id="pad-again">Retrain from zero</button></div>
+      <div><p class="verdict" id="verdict" aria-live="polite">Draw anything</p><p class="read" id="see-trail"></p></div>
+      <div id="seen" hidden><p id="see-why"></p><h3>It could become</h3><p id="see-product"></p><h3>Made like this</h3><p id="see-make"></p><h3>Or did you mean</h3><p id="see-other"></p></div>
+      <p class="read" id="sketch-read"></p>
+      <div class="row"><button id="pad-example">Draw one for me</button><button id="pad-clear">Clear</button></div>
     </div>
   </div>
 </section>
@@ -120,23 +121,30 @@
   </div>
 </section>
 
-<section class="space" id="space">
-  <canvas id="room" tabindex="0" role="application" aria-label="The object rebuilt in three dimensions. Turn it with the left and right arrow keys."></canvas>
+<section class="space" id="space" data-now="0">
+  <canvas id="room" tabindex="0" role="application" aria-label="The object in three dimensions. Turn it with the left and right arrow keys."></canvas>
   <div class="say">
-    <h2>Scan</h2>
-    <p class="lead">A short film goes in. A 3D object comes out.</p>
-    <canvas id="scan-film" width="400" height="300" role="img" aria-label="The film being read, with its background dimmed"></canvas>
-    <p>Each picture shows where the object cannot be, and that part is cut away. After 36 pictures only the object is left, and it takes its colours from the film.</p>
+    <h2>Idea to object</h2>
+    <p class="lead">One sentence becomes a picture, a film, a 3D model and a file for the printer.</p>
+    <ol class="steps"><li><button data-step>Idea</button></li><li><button data-step>Prompt</button></li><li><button data-step>Film</button></li><li><button data-step>3D model</button></li><li><button data-step>Print</button></li></ol>
+    <div class="now">
+      <canvas id="scan-film" width="400" height="300" role="img" aria-label="An invented watering can shaped like a bird, turning round once"></canvas>
+      <div data-text><p class="quote">“A watering can that looks like a bird.”</p></div>
+      <div data-text hidden><p class="typed">One small watering can shaped like a plump, friendly bird. Coral body with a flat base. A long yellow beak that is the pouring spout. A thick navy loop handle that rises like a tail. Thick simple shapes, no thin parts.</p><p>The idea, written so that an image model can picture it.</p></div>
+      <div data-text hidden><p>A video model turns the picture round once. Nobody has made this object, and no camera filmed it.</p></div>
+      <div data-text hidden><p>Your device cuts the model out of the film: each picture shows where the object cannot be, and that part goes.</p></div>
+      <div data-text hidden><p>Sliced into layers and built from the bottom up. This print is solid. Hollowing it so that it holds water, and testing it, is the part where you want people.</p></div>
+    </div>
     <p class="read" id="room-read" role="status">Waiting to start</p>
-    <div class="row"><label class="file"><input type="file" id="scan-own" accept="video/*"><span>Use my own film</span></label><button id="scan-again">Run the sample again</button><button id="scan-save" disabled>Download the 3D file</button></div>
+    <div class="row"><button id="scan-save" disabled>Download the 3D model</button><button id="print-save" disabled>Download the print file</button><button id="scan-again">Start again</button><label class="file"><input type="file" id="scan-own" accept="video/*"><span>Use my own film</span></label></div>
     <div class="row"><button data-look="0" aria-pressed="true">Colour</button><button data-look="1" aria-pressed="false">Shape</button><button data-look="2" aria-pressed="false">Points</button><button id="turn-left">Turn left</button><button id="turn-right">Turn right</button><button class="pause">Pause motion</button><button id="enter-vr" hidden>Enter in my headset</button><button id="enter-ar" hidden>Place it in my room</button></div>
-    <p class="read">For your own film: keep the camera still, use a plain background, and turn one object round once. The film stays on your device.</p>
-    <p class="read">This basic method cannot see into hollows. Full photogrammetry also matches surface detail between pictures. The sample film shows a <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe">digital shoe by Shopify</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, turned into pictures by us.</p>
+    <p class="read">For your own film: keep the camera still, use a plain background, and turn one object round once. The film stays on your device. This basic method cannot see into hollows. The picture and film were made in advance with AI; the 3D model and the print file are made while you watch.</p>
+    <a class="next" href="#enquire">Have an idea that should exist? Tell us about it</a>
   </div>
 </section>
 
 <section class="memory" id="memory">
-  <div class="memory-head"><h2>Memory</h2><p class="lead">How an AI agent remembers. Every note becomes a point, and notes that mean similar things settle near each other.</p></div>
+  <div class="memory-head"><h2>Memory</h2><p class="lead">How an AI agent remembers. Every note becomes a point, and related notes settle near each other.</p></div>
   <svg id="graph" role="img" aria-label="A graph of 24 notes, joined by lines where their meaning is close"></svg>
   <div class="memory-text">
     <div>
@@ -161,7 +169,7 @@
   </form>
 </section>
 </main>
-<footer><p>Creative XR Labs</p><p>No cookies, no tracking. What you draw or open stays on your device.</p></footer>
+<footer><p>Creative XR Labs</p><p>No cookies, no tracking. Pictures and films you open stay on your device. A drawing in Sketch is sent to be read, and not kept.</p></footer>
 <noscript><p class="nojs">The instruments need JavaScript, because they run on your device rather than on our servers.</p></noscript>
 </body>
 </html>
