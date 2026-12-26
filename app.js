@@ -17,8 +17,8 @@ document.querySelectorAll('.pause').forEach(b => b.addEventListener('click', fli
 
 /* Form */
 (() => {
-  const NX = 80, NY = 40, S = 10, OX = 40, OY = 70, cv = $('truss'), g = cv.getContext('2d');
-  const w = new Worker('lab.js'), skin = Object.assign(document.createElement('canvas'), { width: NX * 5, height: NY * 5 }), sg = skin.getContext('2d'), px = sg.createImageData(NX * 5, NY * 5);
+  const NX = 80, NY = 40, S = 10, OX = 40, OY = 70, K = innerWidth < 700 ? 5 : 10, cv = $('truss'), g = cv.getContext('2d');
+  const w = new Worker('lab.js'), skin = Object.assign(document.createElement('canvas'), { width: NX * K, height: NY * K }), sg = skin.getContext('2d'), px = sg.createImageData(NX * K, NY * K);
   let kind = 'bridge', load = [0.5, 0.6], x = null, drag = false, started = false, touched = false;
   const ROADY = 0.6, SHELF = 0;
   const box = (col, ...r) => { g.fillStyle = col; g.fillRect(...r); }, disc = (col, a, b, r) => { g.fillStyle = col; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill(); }, poly = (col, q) => { g.fillStyle = col; g.beginPath(); q.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](a, b)); g.closePath(); g.fill(); };
@@ -53,13 +53,16 @@ document.querySelectorAll('.pause').forEach(b => b.addEventListener('click', fli
   const paint = () => {
     behind();
     if (x) {
-      const W = NX * 5, H = NY * 5;
-      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-        const a = Math.min(NX - 1, Math.max(0, i / 5 - 0.4)), b = Math.min(NY - 1, Math.max(0, j / 5 - 0.4));
-        const i0 = a | 0, j0 = b | 0, i1 = Math.min(NX - 1, i0 + 1), j1 = Math.min(NY - 1, j0 + 1), s = a - i0, t = b - j0;
-        const v = (x[i0 * NY + j0] * (1 - s) + x[i1 * NY + j0] * s) * (1 - t) + (x[i0 * NY + j1] * (1 - s) + x[i1 * NY + j1] * s) * t;
-        const k = Math.max(0, Math.min(1, (v - 0.15) / 0.5)), o = (j * W + i) * 4;
-        px.data[o] = 34; px.data[o + 1] = 52; px.data[o + 2] = 74; px.data[o + 3] = 255 * k * k * (3 - 2 * k);
+      // A smooth curve through the squares, with a sharp edge. What is still thin shows as a faint shadow
+      const W = NX * K, H = NY * K, mid = new Float32Array(W * NY), at = (v, n) => Math.max(0, Math.min(n - 1, v));
+      const curve = (n, i) => { const p = (i + 0.5) / K - 0.5, k = Math.floor(p), t = p - k, u = 1 - t; return [[k - 1, u * u * u / 6], [k, 2 / 3 - t * t * (2 - t) / 2], [k + 1, 2 / 3 - u * u * (2 - u) / 2], [k + 2, t * t * t / 6]].map(([q, w]) => [at(q, n), w]); };
+      for (let i = 0; i < W; i++) { const c = curve(NX, i); for (let j = 0; j < NY; j++) mid[i * NY + j] = c.reduce((s, [q, w]) => s + x[q * NY + j] * w, 0); }
+      for (let j = 0; j < H; j++) {
+        const [[a, p], [b, q], [c, r], [d, s]] = curve(NY, j);
+        for (let i = 0; i < W; i++) {
+          const m = i * NY, v = mid[m + a] * p + mid[m + b] * q + mid[m + c] * r + mid[m + d] * s, o = (j * W + i) * 4;
+          px.data[o] = 34; px.data[o + 1] = 52; px.data[o + 2] = 74; px.data[o + 3] = 255 * Math.max(Math.min(0.35, v * 0.8 - 0.06), Math.min(1, (v - 0.36) / 0.09));
+        }
       }
       sg.putImageData(px, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(skin, OX, OY, NX * S, NY * S);
     }
@@ -105,10 +108,19 @@ document.querySelectorAll('.pause').forEach(b => b.addEventListener('click', fli
     bad.focus(); return false;
   };
   const text = () => [v('problem'), v('name') + '\n' + v('email'), v('source') && 'Heard about you: ' + v('source')].filter(Boolean).join('\n\n');
-  f.addEventListener('submit', e => {
-    e.preventDefault(); if (!ready()) return;
+  const send = f.querySelector('.btn.dark');
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); if (send.disabled || !ready()) return;
+    send.disabled = true; note.textContent = 'Sending';
+    let sent = false;
+    try {
+      const r = await fetch('https://enquiry.creativexrlabs.com/', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(f))), signal: AbortSignal.timeout(15000) });
+      sent = r.ok;
+    } catch {}
+    send.disabled = false;
+    if (sent) { f.reset(); note.textContent = 'Sent. We will answer by email.'; return; }
     location.href = `mailto:${ENQUIRIES_TO}?subject=${encodeURIComponent('Project enquiry from ' + v('name'))}&body=${encodeURIComponent(text())}`;
-    note.textContent = `Your email app should have opened with the message ready. Press send there. If nothing opened, copy the message and send it to ${ENQUIRIES_TO}.`;
+    note.textContent = `We could not send it from here, so your email app should have opened with the message ready. Press send there. If nothing opened, copy the message and send it to ${ENQUIRIES_TO}.`;
   });
   $('ask-copy').onclick = async () => {
     if (!ready()) return;

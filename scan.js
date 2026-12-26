@@ -26,6 +26,9 @@ function cut(p, w, h) {
   m.fill(1); const open = r => m[r] && (tag[r] !== big || !big), shut = r => { m[r] = 0; };
   for (let x = 0; x < w; x++) for (const q of [x, n - 1 - x]) if (open(q)) flood(q, open, shut);
   for (let y = 0; y < h; y++) for (const q of [y * w, y * w + w - 1]) if (open(q)) flood(q, open, shut);
+  // A sizeable patch inside the outline that looks just like the background is a hole, such as the one in a handle
+  const gone = new Uint8Array(n), same = r => m[r] && !gone[r] && d[r] <= level * 0.7;
+  for (let q = 0; q < n; q++) if (same(q)) { const part = []; if (flood(q, same, r => { gone[r] = 1; part.push(r); }) > n * 0.002) for (const r of part) m[r] = 0; }
   return m;
 }
 

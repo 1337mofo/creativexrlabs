@@ -65,6 +65,14 @@ else (() => {
     }
     for (const o of all) { o.x = Math.max(DX / 2, Math.min(W - DX / 2, o.x)); o.y = Math.max(22, Math.min(H - 40, o.y)); }
   };
+  // Swap notes between places as long as that brings related ones closer and uncrosses their links
+  const tidy = () => {
+    const side = (a, b, c) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+    const cost = () => { let s = 0; links.forEach((l, i) => { const a = all[l.a], b = all[l.b]; s += Math.hypot(a.x - b.x, a.y - b.y) / DX; for (let j = 0; j < i; j++) { const c = all[links[j].a], d = all[links[j].b]; if (a !== c && a !== d && b !== c && b !== d && side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b)) s += 0.7; } }); return s; };
+    const swap = (p, q) => { [p.x, q.x] = [q.x, p.x]; [p.y, q.y] = [q.y, p.y]; };
+    let now = cost(), better = true;
+    for (let r = 0; r < 12 && better; r++) { better = false; for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) { swap(all[i], all[j]); const c = cost(); if (c < now - 1e-6) { now = c; better = true; } else swap(all[i], all[j]); } }
+  };
   const draw = () => {
     for (const o of all) o.e.setAttribute('transform', `translate(${o.x.toFixed(1)} ${o.y.toFixed(1)})`);
     for (const l of links) for (const [k, v] of [['x1', all[l.a].x], ['y1', all[l.a].y], ['x2', all[l.b].x], ['y2', all[l.b].y]]) l.e.setAttribute(k, v.toFixed(1));
@@ -99,7 +107,7 @@ else (() => {
     try {
       const get = async n => { const r = await fetch(n); if (!r.ok) throw 0; return r; }; embed = centre(meaning(await (await get('words.txt')).text(), await (await get('words.bin')).arrayBuffer()), NOTES.map(n => n[1]));
       NOTES.forEach(([a, b, c], i) => add(a, b, c, W * (0.5 + 0.42 * Math.cos(i * 2.4) * Math.sqrt((i + 1) / 24)), H * (0.5 + 0.42 * Math.sin(i * 2.4) * Math.sqrt((i + 1) / 24))));
-      link(); for (let i = 0; i < 60; i++) relax(); settle(120); box.value = document.querySelector('[data-ask]').textContent; answer(box.value);
+      link(); for (let i = 0; i < 60; i++) relax(); for (let r = 0; r < 3; r++) { tidy(); for (let i = 0; i < 60; i++) relax(); } settle(60); box.value = document.querySelector('[data-ask]').textContent; answer(box.value);
     } catch { read.textContent = 'The memory could not be loaded. Reload the page to try again.'; }
   }, '300px');
 })();

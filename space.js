@@ -39,7 +39,6 @@
   let mesh = null, look = 0, at = -1, views = [], low = -0.6, dotsN = 0, frames = [], masks = [], w = 0, h = 0, done = false, busy = false, showing = 0, slack = 0, cutAt = 9, foot = -0.6, peak = 0.6;
   const stage = () => {
     const d = []; for (let i = -26; i <= 26; i++) for (let j = -26; j <= 26; j++) d.push(i * 0.15, low, j * 0.15, -1);
-    views.forEach((v, i) => d.push(Math.cos(v.phi) * Math.sin(v.th) * 1.75, Math.sin(v.phi) * 1.75, Math.cos(v.phi) * Math.cos(v.th) * 1.75, i));
     dotsN = d.length / 4; put(B.d, new Float32Array(d));
   };
 
@@ -155,7 +154,7 @@
     if (!quiet) { if (!grab) { yaw += 0.7 * (Math.sin((idle + dt) * 0.35) - Math.sin(idle * 0.35)); idle += dt; } if ((done || reelOnly) && !busy && (reel += dt) > (reelOnly ? 0.1 : 0.14)) { reel = 0; (reelOnly ? plain : page)((showing + 1) % (frames.length || 1)); } }
     if (printing) { if (!quiet) cutAt += dt * (peak - foot) / 9; if (cutAt >= peak) { cutAt = 9; printing = false; say(printed()); } else say(`Printing layer ${Math.max(1, Math.round((cutAt - foot) / (peak - foot) * 600))} of 600`); }
     if (turn) { const s = turn * Math.min(1, dt * 6); yaw += s; turn -= s; }
-    const b = cv.getBoundingClientRect(), asp = b.width / b.height, wide = b.width > 1000 && asp > 1.1, off = wide ? [0.3, 0.04] : [0, 0.5], d = wide ? 3.1 : Math.max(4.2, 3.4 / asp), k = Math.min(devicePixelRatio || 1, 2), cw = Math.round(b.width * k), ch = Math.round(b.height * k);
+    const b = cv.getBoundingClientRect(), asp = b.width / b.height, wide = b.width > 1000 && asp > 1.1, off = wide ? [0.3, 0.04] : [0, 1 - innerHeight * 0.7 / b.height], d = wide ? 3.1 : 0.95 * b.height / (TAN * Math.min(b.width * 0.8, innerHeight * 0.42)), k = Math.min(devicePixelRatio || 1, 2), cw = Math.round(b.width * k), ch = Math.round(b.height * k);
     const [cy, sy, cx, sx] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)], R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cw, ch); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

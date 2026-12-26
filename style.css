@@ -119,3 +119,5 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5
 
 #seen { display: grid; gap: .3rem; } #seen h3 { font-size: .95rem; color: var(--grey); font-stretch: 100%; letter-spacing: 0; margin-top: .7rem; } #seen p { line-height: 1.4; }
 #verdict::first-letter { text-transform: uppercase; }
+
+.trap { position: absolute; left: -9999px }

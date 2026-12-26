@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Creative XR Labs | AI you can put your hands on</title>
 <meta name="description" content="From digital idea to real product, or real product to digital asset. Creative XR Labs is a cross reality studio. Try five working AI tools in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://see.creativexrlabs.com; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; base-uri 'none'; form-action 'self' mailto:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://see.creativexrlabs.com https://enquiry.creativexrlabs.com; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; base-uri 'none'; form-action 'self' mailto:">
 <link rel="canonical" href="https://creativexrlabs.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Creative XR Labs: AI you can put your hands on">
@@ -164,8 +164,9 @@
     <label>Your email<input name="email" type="email" autocomplete="email" required></label>
     <label>What would you like to make or show?<textarea name="problem" rows="5" required></textarea></label>
     <label>How did you hear about us? (optional)<input name="source" autocomplete="off"></label>
-    <div class="row"><button class="btn dark">Write the email</button><button type="button" id="ask-copy" class="btn line">Copy the message</button></div>
-    <p id="ask-note" role="status"></p>
+    <div class="row"><button class="btn dark">Send it</button><button type="button" id="ask-copy" class="btn line">Copy the message</button></div>
+    <label class="trap" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
+    <p id="ask-note" role="status">Your message comes to us as an email. This site keeps no copy.</p>
   </form>
 </section>
 </main>
