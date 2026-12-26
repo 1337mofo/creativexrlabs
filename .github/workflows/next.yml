@@ -1,0 +1,81 @@
+name: Prepare the next version
+on:
+  push:
+    branches: [next5-source]
+permissions: {}
+jobs:
+  # Builds and photographs the site. Uses outside tools, so it may read this repository and change nothing
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b8f76675bc9fd185288023581396a1e0a459bb9f
+          path: site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: film
+          path: film
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+          npm install --no-save --ignore-scripts puppeteer-core@23.9.0
+          curl -fsSL "$(cat turn.txt)" -o turn.mp4
+          (cd site && python3 ../edit.py)
+          for f in shoe phones skate; do cp film/$f.mp4 site/; done
+          ffmpeg -nostdin -v error -y -ss 12 -i film/shoe.mp4 -frames:v 1 -q:v 4 site/shoe.jpg
+          ffmpeg -nostdin -v error -y -ss 24.75 -i film/phones.mp4 -frames:v 1 -q:v 4 site/phones.jpg
+          ffmpeg -nostdin -v error -y -ss 19 -i film/skate.mp4 -frames:v 1 -q:v 4 site/skate.jpg
+          python3 build/captions.py film site
+          python3 build/turn.py
+          node build/solve.mjs frames.rgba 400 300 site/scan.json | tee solve.txt
+          node build/ask.mjs
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 2
+          cp build/shoot.mjs shoot.mjs
+          node shoot.mjs
+          cp memory-check.json solve.txt site/scan.json site/scan.jpg look/
+          mkdir out && mv look out/look && rm -rf site/.git && mv site out/site && ls -l out/site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out
+          path: out
+          include-hidden-files: true
+  # Installs nothing. Writes only to the branches next5 and look; publishing is a separate step
+  keep:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b8f76675bc9fd185288023581396a1e0a459bb9f
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: out
+          path: out
+      - run: |
+          cd site
+          git config user.name Vulcan
+          git config user.email steve@creativexrlabs.com
+          rm -f business.mp4 business.jpg business.vtt
+          cp -r ../out/site/. .
+          git add -A
+          git commit -qm 'From an idea to a print, films for three audiences, and a better memory'
+          git push -qf origin HEAD:refs/heads/next5
+          git checkout -q --orphan look
+          git rm -rqf .
+          cp ../out/look/* .
+          git add -A
+          git commit -qm 'Pictures of the next version'
+          git push -qf origin HEAD:refs/heads/look

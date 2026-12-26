@@ -1,0 +1,155 @@
+--- scan.js
++++ scan.js
+@@ -16 +16 @@
+-    hist[d[q] = far]++;
++    d[q] = far; hist[d[q]]++;
+@@ -73,0 +74,10 @@
++  // Only the largest piece stays, so that nothing floats beside it
++  whole() {
++    const { N, field: f } = this, N2 = N * N, tag = new Int32Array(f.length), stack = []; let id = 0, big = 0, most = 0;
++    for (let q0 = 0; q0 < f.length; q0++) if (f[q0] > 0 && !tag[q0]) {
++      let k = 0; tag[q0] = ++id; stack.push(q0);
++      while (stack.length) { const q = stack.pop(), i = q % N, j = (q / N | 0) % N; k++; for (const r of [i ? q - 1 : -1, i < N - 1 ? q + 1 : -1, j ? q - N : -1, j < N - 1 ? q + N : -1, q - N2, q + N2]) if (r >= 0 && r < f.length && f[r] > 0 && !tag[r]) { tag[r] = id; stack.push(r); } }
++      if (k > most) { most = k; big = id; }
++    }
++    for (let q = 0; q < f.length; q++) if (tag[q] && tag[q] !== big) f[q] = -1e-3;
++  }
+@@ -147 +157 @@
+-    const my = ++turn, { w, h } = d, shots = d.frames.map(b => { const rgba = new Uint8ClampedArray(b), mask = cut(rgba, w, h); return { rgba, mask, sd: distance(mask, w, h) }; });
++    const my = ++turn, { w, h, slack = 0 } = d, shots = d.frames.map(b => { const rgba = new Uint8ClampedArray(b), mask = cut(rgba, w, h); const sd = distance(mask, w, h); if (slack) for (let q = 0; q < sd.length; q++) sd[q] += slack; return { rgba, mask, sd }; });
+@@ -156 +166 @@
+-      const last = i === shots.length; if (last && found && found.deg > 4) s.stand();
++      const last = i === shots.length; if (last && (found ? found.deg > 4 : d.stand)) s.stand(); if (last) s.whole();
+--- space.js
++++ space.js
+@@ -2 +2 @@
+-/* Scan on screen: plays the film, shows the object being carved, and hands it over as a 3D file or in a headset */
++/* Idea to object on screen: a sentence, a prompt, a film, a 3D model carved out of that film, and a file for a 3D printer */
+@@ -5 +5 @@
+-  if (!gl || !gl.getExtension('OES_element_index_uint')) { for (const n of ['turn-left', 'turn-right', 'scan-save']) $(n).hidden = true; say('This device cannot show the 3D view.'); return; }
++  if (!gl || !gl.getExtension('OES_element_index_uint')) { for (const n of ['turn-left', 'turn-right', 'scan-save', 'print-save']) $(n).hidden = true; say('This device cannot show the 3D view.'); return; }
+@@ -17 +17 @@
+-    precision highp float; varying vec3 pos, N, col; uniform vec3 eye; uniform float look;
++    precision highp float; varying vec3 pos, N, col; uniform vec3 eye; uniform float look, cut;
+@@ -18,0 +19 @@
++      if (pos.y > cut) discard;
+@@ -21 +22,4 @@
+-      gl_FragColor = vec4(look > .5 && look < 1.5 ? clay : col * (.86 + .24 * key), 1.);
++      vec3 c = look > .5 && look < 1.5 ? clay : col * (.86 + .24 * key);
++      // Printing: visible layers, a hot line where the nozzle is, and the filling where the top is still open
++      if (look > 2.5) { c *= .86 + .2 * smoothstep(.1, .5, abs(fract(pos.y * 46.) - .5)); if (!gl_FrontFacing) c = mix(vec3(.16, .17, .2), vec3(.5, .52, .56), step(.72, max(fract((pos.x + pos.z) * 9.), fract((pos.x - pos.z) * 9.)))); if (cut < 8.) c = mix(vec3(1., .5, .2), c, smoothstep(.0, .022, cut - pos.y)); }
++      gl_FragColor = vec4(c, 1.);
+@@ -35 +39 @@
+-  let mesh = null, look = 0, at = -1, views = [], low = -0.6, dotsN = 0, frames = [], masks = [], w = 0, h = 0, done = false, busy = false, showing = 0;
++  let mesh = null, look = 0, at = -1, views = [], low = -0.6, dotsN = 0, frames = [], masks = [], w = 0, h = 0, done = false, busy = false, showing = 0, slack = 0, cutAt = 9, foot = -0.6, peak = 0.6;
+@@ -49,0 +54 @@
++    step(3); setLook(0);
+@@ -51 +56 @@
+-    $('scan-save').disabled = true; say('Finding the outline in every frame'); worker.postMessage({ frames: list, w: W, h: H, N: innerWidth < 700 ? 84 : 112, ...extra });
++    $('scan-save').disabled = true; $('print-save').disabled = true; cutAt = 9; say('Finding the outline in every frame'); worker.postMessage({ frames: list, w: W, h: H, N: innerWidth < 700 ? 84 : 112, ...extra });
+@@ -56 +61,2 @@
+-    mesh = d; put(B.p, d.pos); put(B.n, d.nor); put(B.c, d.col); put(B.i, d.tri, gl.ELEMENT_ARRAY_BUFFER); page(at); done = d.done; $('scan-save').disabled = !done;
++    mesh = d; put(B.p, d.pos); put(B.n, d.nor); put(B.c, d.col); put(B.i, d.tri, gl.ELEMENT_ARRAY_BUFFER); page(at); done = d.done; $('scan-save').disabled = $('print-save').disabled = !done;
++    if (done) { foot = 9; peak = -9; for (let a = 1; a < d.pos.length; a += 3) { foot = Math.min(foot, d.pos[a]); peak = Math.max(peak, d.pos[a]); } if (auto) later(4500, () => print()); }
+@@ -60 +66,19 @@
+-  // Our sample: 36 pictures on one sheet, 24 from low down and 12 from higher up
++  // Five steps. They run by themselves once, and every one can be opened by hand
++  const steps = [...document.querySelectorAll('[data-step]')], texts = [...document.querySelectorAll('[data-text]')], place = document.getElementById('space');
++  let now = 0, auto = true, timer = 0, reelOnly = false, ours = null, printing = false;
++  const later = (ms, f) => { clearTimeout(timer); timer = setTimeout(f, ms); };
++  const step = n => { now = n; place.dataset.now = n; printing = false; if (n !== 4) cutAt = 9; reelOnly = n === 2; steps.forEach((b, i) => b.setAttribute('aria-current', i === n ? 'step' : 'false')); texts.forEach((t, i) => { t.hidden = i !== n; }); };
++  const setLook = n => { look = n; document.querySelectorAll('[data-look]').forEach(o => o.setAttribute('aria-pressed', +o.dataset.look === n)); };
++  const plain = i => { if (!frames[i]) return; showing = i; fg.putImageData(new ImageData(new Uint8ClampedArray(frames[i]), w, h), 0, 0); };
++  const print = () => { if (!done) return; step(4); setLook(3); cutAt = calm || still() ? 9 : foot; printing = cutAt < 9; if (!printing) say(printed()); };
++  const printed = () => `Printed. At 120 mm tall that is ${(600).toLocaleString('en')} layers of 0.2 mm.`;
++  const film3 = () => { step(2); say('A made-up film of a thing that does not exist yet. One full turn, 36 pictures.'); };
++  const build = () => { if (ours) carve(ours.list, ours.W, ours.H, ours.extra); };
++  const open = n => {
++    if (n < 3 && ours && frames !== ours.list) { frames = ours.list; masks = []; w = film.width = ours.W; h = film.height = ours.H; mesh = null; done = false; dotsN = 0; }
++    if (n === 0) { step(0); say('Step 1 of 5'); } else if (n === 1) { step(1); plain(0); say('Step 2 of 5'); } else if (n === 2) film3(); else if (n === 3) { if (done) { step(3); setLook(0); } else build(); } else if (done) print(); else { auto = true; build(); }
++  };
++  steps.forEach((b, i) => { b.onclick = () => { auto = false; clearTimeout(timer); open(i); }; });
++  const run = () => { auto = true; mesh = null; done = false; open(0); later(3200, () => { open(1); later(5200, () => { open(2); later(calm ? 2500 : 5600, build); }); }); };
++
++  // Our sample: one turn of an invented object, 36 pictures on one sheet. scan.json says from where each was seen
+@@ -66,3 +90,4 @@
+-      const F = H / 2 / Math.tan(Math.PI / 10), list = [], cams = [];
+-      for (let i = 0; i < COUNT; i++) { const top = i > 23; list.push(c.getImageData(i % 6 * W, (i / 6 | 0) * H, W, H).data.buffer); cams.push({ th: (top ? (i - 24) / 12 : i / 24) * 2 * Math.PI, phi: top ? 0.9 : 0.24, F, cx: W / 2, cy: H / 2, D: 4 }); }
+-      const g = await (await fetch('scan.json')).json(); carve(list, W, H, { views: cams, floor: g.floor });
++      const g = await (await fetch('scan.json')).json(), list = [];
++      for (let i = 0; i < COUNT; i++) list.push(c.getImageData(i % 6 * W, (i / 6 | 0) * H, W, H).data.buffer);
++      ours = { list, W, H, extra: { views: g.th.map(th => ({ th, phi: g.phi, F: g.F, cx: g.cx, cy: g.cy, D: g.D })), slack: g.slack, stand: g.phi > 0.07 } };
++      frames = list; w = film.width = W; h = film.height = H; run();
+@@ -74 +99 @@
+-    if (busy) return; busy = true; const v = document.createElement('video'), url = URL.createObjectURL(file); let err = false;
++    if (busy) return; busy = true; auto = false; clearTimeout(timer); step(2); const v = document.createElement('video'), url = URL.createObjectURL(file); let err = false;
+@@ -86,2 +111,12 @@
+-  $('scan-again').onclick = sample;
+-  document.querySelectorAll('[data-look]').forEach(b => { b.onclick = () => { look = +b.dataset.look; document.querySelectorAll('[data-look]').forEach(o => o.setAttribute('aria-pressed', o === b)); }; });
++  $('scan-again').onclick = () => { if (ours) run(); else sample(); };
++  document.querySelectorAll('[data-look]').forEach(b => { b.onclick = () => { if (now === 4) step(3); setLook(+b.dataset.look); }; });
++
++  // A file for a 3D printer (STL, in millimetres, standing upright, 120 mm tall)
++  $('print-save').onclick = () => {
++    const { pos, tri } = mesh, k = 120 / (peak - foot), n = tri.length / 3, v = new DataView(new ArrayBuffer(84 + n * 50)); v.setUint32(80, n, true);
++    for (let t = 0; t < n; t++) {
++      const [a, b, c] = [0, 1, 2].map(e => { const q = tri[t * 3 + e] * 3; return [pos[q] * k, -pos[q + 2] * k, (pos[q + 1] - foot) * k]; }), u = b.map((x, e) => x - a[e]), w = c.map((x, e) => x - a[e]), m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...m) || 1;
++      [...m.map(x => x / l), ...a, ...b, ...c].forEach((x, e) => v.setFloat32(84 + t * 50 + e * 4, x, true));
++    }
++    const href = URL.createObjectURL(new Blob([v.buffer], { type: 'model/stl' })); Object.assign(document.createElement('a'), { href, download: 'creative-xr-labs-print.stl' }).click(); setTimeout(() => URL.revokeObjectURL(href), 20000);
++  };
+@@ -106,2 +141,2 @@
+-    if (mesh) {
+-      on(solid); gl.uniform3f(solid.u('eye'), ...eye); gl.uniform1f(solid.u('look'), look); attr(solid.a('p'), B.p, 3); attr(solid.a('n'), B.n, 3); attr(solid.a('c'), B.c, 3, gl.UNSIGNED_BYTE, true);
++    if (mesh && now > 2) {
++      on(solid); gl.uniform3f(solid.u('eye'), ...eye); gl.uniform1f(solid.u('look'), look); gl.uniform1f(solid.u('cut'), cutAt); attr(solid.a('p'), B.p, 3); attr(solid.a('n'), B.n, 3); attr(solid.a('c'), B.c, 3, gl.UNSIGNED_BYTE, true);
+@@ -120 +155,2 @@
+-    if (!quiet) { if (!grab) { yaw += 0.7 * (Math.sin((idle + dt) * 0.35) - Math.sin(idle * 0.35)); idle += dt; } if (done && (reel += dt) > 0.14) { reel = 0; page((showing + 1) % frames.length); } }
++    if (!quiet) { if (!grab) { yaw += 0.7 * (Math.sin((idle + dt) * 0.35) - Math.sin(idle * 0.35)); idle += dt; } if ((done || reelOnly) && !busy && (reel += dt) > (reelOnly ? 0.1 : 0.14)) { reel = 0; (reelOnly ? plain : page)((showing + 1) % (frames.length || 1)); } }
++    if (printing) { if (!quiet) cutAt += dt * (peak - foot) / 9; if (cutAt >= peak) { cutAt = 9; printing = false; say(printed()); } else say(`Printing layer ${Math.max(1, Math.round((cutAt - foot) / (peak - foot) * 600))} of 600`); }
+@@ -126 +162 @@
+-    const P = [1 / (TAN * asp), 0, 0, 0, 0, 1 / TAN, 0, 0, -off[0], -off[1], -1.01, -1, 0, 0, -0.1, 0], V = [R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, 0, 0, -d, 1];
++    const P = [1 / (TAN * asp), 0, 0, 0, 0, 1 / TAN, 0, 0, -off[0], -off[1], -1.002, -1, 0, 0, -0.1, 0], V = [R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, 0, 0, -d, 1];
+--- memory.js
++++ memory.js
+@@ -5 +5 @@
+-  const list = words.split('\n'), rows = list.length, D = Math.round((bin.byteLength / rows) - 4), row = new Map(list.map((t, i) => [t, i])), v = new Int8Array(bin, 0, rows * D), scale = new Float32Array(bin, rows * D, rows);
++  const list = words.split(/\r?\n/), rows = list.length, D = Math.round((bin.byteLength / rows) - 4), row = new Map(list.map((t, i) => [t, i])), v = new Int8Array(bin, 0, rows * D), scale = new Float32Array(bin, rows * D, rows);
+@@ -27,0 +28,6 @@
++// Words that sit in nearly every note, such as lamp, say little about any one of them. Take the average note away before comparing
++const centre = (embed, texts) => {
++  const v = texts.map(t => embed(t)).filter(Boolean), m = v[0].map((_, i) => v.reduce((s, o) => s + o[i], 0) / v.length);
++  return t => { const o = embed(t); if (!o) return null; const d = o.map((x, i) => x - m[i] * SHARE), l = Math.hypot(...d); return l > 1e-6 ? d.map(x => x / l) : null; };
++};
++const SHARE = 0.9;
+@@ -29,2 +35,10 @@
+-const recall = (all, q, n = 3) => all.map((o, i) => ({ i, s: dot(o.v, q) })).sort((a, b) => b.s - a.s).slice(0, n);
+-if (typeof module !== 'undefined') module.exports = { meaning, NOTES, recall, dot };
++// Good memories search twice: by meaning, and by the words themselves, where a rare word counts for more than a common one
++const COMMON = new Set('a an and are as at be before by can do does for from give go goes have how in is it its may must of on one or our should so than that the their them there this to too up was we were what when where which who why will with you your left'.split(' '));
++const stems = t => [...new Set((t.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(w => !COMMON.has(w)).map(w => w.length > 4 ? w.replace(/(ing|ed|es|s|e)$/, '') : w.replace(/s$/, '')))];
++const overlap = (notes, text) => {
++  const has = notes.map(n => new Set(stems(n))), q = stems(text).map(w => { const c = has.filter(h => h.has(w)).length; return [w, c ? Math.log(1 + notes.length / c) : 1.5]; }), all = q.reduce((a, [, g]) => a + g, 0) || 1;
++  return has.map(h => q.reduce((a, [w, g]) => a + (h.has(w) ? g : 0), 0) / all);
++};
++const WORDS = 0.4;
++const recall = (all, q, n = 3, text = '') => { const o = text && overlap(all.map(a => a.name + ' ' + a.note), text); return all.map((a, i) => ({ i, s: dot(a.v, q) * (o ? 1 - WORDS : 1) + (o ? o[i] * WORDS : 0) })).sort((a, b) => b.s - a.s).slice(0, n); };
++if (typeof module !== 'undefined') module.exports = { meaning, centre, overlap, NOTES, recall, dot };
+@@ -34 +48 @@
+-  const tall = innerWidth < 700, W = tall ? 440 : 900, H = tall ? 700 : 620, DX = tall ? 102 : 126, DY = tall ? 46 : 58;
++  const tall = innerWidth < 700, W = tall ? 440 : 900, H = tall ? 700 : 620, DX = tall ? 104 : 148, DY = tall ? 50 : 78;
+@@ -40 +54 @@
+-    all.forEach((o, i) => { for (const { i: j, s } of recall(all, o.v, 4)) { const k = i < j ? i + '-' + j : j + '-' + i; if (i !== j && s > 0.22 && !have.has(k)) { have.add(k); links.push({ a: i, b: j, s }); } } });
++    all.forEach((o, i) => { for (const [r, { i: j, s }] of recall(all, o.v, 3).entries()) { const k = i < j ? i + '-' + j : j + '-' + i; if (i !== j && s > (r > 1 ? 0.3 : 0.12) && !have.has(k)) { have.add(k); links.push({ a: i, b: j, s }); } } });
+@@ -65 +79 @@
+-    el('circle', { r: tall ? 7 : 9 }, e); el('text', { y: tall ? 22 : 27, 'text-anchor': 'middle' }, e).textContent = name; el('title', {}, e).textContent = note; e.addEventListener('pointerenter', () => show(o)); e.addEventListener('click', () => show(o)); all.push(o); return o;
++    el('circle', { r: tall ? 8 : 11 }, e); el('text', { y: tall ? 23 : 31, 'text-anchor': 'middle' }, e).textContent = name; el('title', {}, e).textContent = note; e.addEventListener('pointerenter', () => show(o)); e.addEventListener('click', () => show(o)); all.push(o); return o;
+@@ -69 +83 @@
+-    const hits = recall(all, q); rays.replaceChildren(); ask = { hits, rays: hits.map(() => el('path', { class: 'ray', pathLength: 1 }, rays)), e: el('g', { class: 'asked' }, rays) }; el('path', { d: 'M0-11L11 0L0 11L-11 0Z' }, ask.e);
++    const hits = recall(all, q, 3, text); rays.replaceChildren(); ask = { hits, rays: hits.map(() => el('path', { class: 'ray', pathLength: 1 }, rays)), e: el('g', { class: 'asked' }, rays) }; el('path', { d: 'M0-11L11 0L0 11L-11 0Z' }, ask.e);
+@@ -72 +86 @@
+-    read.textContent = `Compared the question with ${all.length} notes and picked the three closest in meaning.`;
++    read.textContent = `Compared the question with ${all.length} notes and picked the three that fit best, by meaning and by shared words.`;
+@@ -86 +100 @@
+-      const get = async n => { const r = await fetch(n); if (!r.ok) throw 0; return r; }; embed = meaning(await (await get('words.txt')).text(), await (await get('words.bin')).arrayBuffer());
++      const get = async n => { const r = await fetch(n); if (!r.ok) throw 0; return r; }; embed = centre(meaning(await (await get('words.txt')).text(), await (await get('words.bin')).arrayBuffer()), NOTES.map(n => n[1]));
