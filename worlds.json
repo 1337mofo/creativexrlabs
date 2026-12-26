@@ -1,0 +1,22 @@
+{
+    "programs": [
+
+    ],
+    "stream_groups": [
+
+    ],
+    "streams": [
+        {
+            "codec_name": "aac"
+        },
+        {
+            "codec_name": "h264",
+            "width": 848,
+            "height": 480
+        }
+    ],
+    "format": {
+        "duration": "40.041667",
+        "size": "24840952"
+    }
+}
