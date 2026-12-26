@@ -1,0 +1,68 @@
+name: Prepare the next version
+on:
+  push:
+    branches: [next3-source]
+permissions: {}
+jobs:
+  # Builds and photographs the site. Uses outside tools, so it may read this repository and change nothing
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f0f4298bf6f0b9d6ef915e49a4ad8f243a3d933d
+          path: site
+          persist-credentials: false
+      - run: |
+          npm install --no-save --ignore-scripts three@0.170.0 puppeteer-core@23.9.0
+          curl -sSfLo shoe.glb https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/MaterialsVariantsShoe/glTF-Binary/MaterialsVariantsShoe.glb
+          for f in model.safetensors tokenizer.json; do curl -sSfLO https://huggingface.co/minishlab/potion-base-2M/resolve/main/$f; done
+          python3 build/words.py
+          (cd site && python3 ../edit.py)
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 2
+          cp build/shoot.mjs shoot.mjs
+          node shoot.mjs film
+          node shoot.mjs look
+          mkdir out && mv look out/look && rm -rf site/.git && mv site out/site && ls -l out/site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out
+          path: out
+          include-hidden-files: true
+  # Installs nothing. Writes only to the branches next3 and look; publishing is a separate step
+  keep:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f0f4298bf6f0b9d6ef915e49a4ad8f243a3d933d
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: out
+          path: out
+      - run: |
+          cd site
+          git config user.name Vulcan
+          git config user.email steve@creativexrlabs.com
+          for f in index.html app.js lab.js space.css space.js scan.js memory.js scan.jpg scan.json words.txt words.bin; do cp ../out/site/$f $f; done
+          git add -A
+          git commit -qm 'A scan made from a film, and a memory you can question'
+          git push -qf origin HEAD:refs/heads/next3
+          git checkout -q --orphan look
+          git rm -rqf .
+          cp ../out/look/* .
+          git add -A
+          git commit -qm 'Pictures of the next version'
+          git push -qf origin HEAD:refs/heads/look

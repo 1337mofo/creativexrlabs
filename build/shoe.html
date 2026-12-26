@@ -1,0 +1,22 @@
+<!doctype html><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Films one object: 24 pictures from low down, 12 from higher up. The angles match space.js
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+try {
+  const W = 400, H = 300, r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  r.setSize(W * 2, H * 2, false); r.toneMapping = T.NeutralToneMapping;
+  const s = new T.Scene(); s.background = new T.Color('#e4e2dd'); s.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+  const sun = new T.DirectionalLight('#fff', 1.4); sun.position.set(2, 4, 2); s.add(sun);
+  const o = (await new GLTFLoader().loadAsync('/shoe.glb')).scene, box = new T.Box3().setFromObject(o), mid = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3()), k = 0.92 / (Math.hypot(size.x, size.z) / 2);
+  o.position.copy(mid).multiplyScalar(-k); o.scale.multiplyScalar(k); s.add(o);
+  const cam = new T.PerspectiveCamera(36, W / H, 0.1, 20), sheet = Object.assign(document.createElement('canvas'), { width: W * 6, height: H * 6 }), g = sheet.getContext('2d'); g.imageSmoothingQuality = 'high';
+  for (let i = 0; i < 36; i++) {
+    const top = i > 23, th = (top ? (i - 24) / 12 : i / 24) * 2 * Math.PI, phi = top ? 0.9 : 0.24;
+    cam.position.set(Math.cos(phi) * Math.sin(th), Math.sin(phi), Math.cos(phi) * Math.cos(th)).multiplyScalar(4); cam.lookAt(0, 0, 0); r.render(s, cam);
+    g.drawImage(r.domElement, i % 6 * W, Math.floor(i / 6) * H, W, H);
+  }
+  window.result = { jpg: sheet.toDataURL('image/jpeg', 0.84).split(',')[1], floor: +(-size.y * k / 2 + 0.012).toFixed(4) };
+} catch (e) { window.result = { error: String(e) }; }
+</script>
