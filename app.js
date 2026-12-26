@@ -8,7 +8,7 @@ const seed = () => Math.floor(Math.random() * 1e9);
 // Calls back with true or false as an element enters or leaves the screen
 const watch = (el, fn, margin = '0px') => new IntersectionObserver(es => fn(es[es.length - 1].isIntersecting), { rootMargin: margin }).observe(el);
 
-// One choice stops the moving background and the turning bridge
+// One choice stops the moving background and the turning object
 const still = () => document.documentElement.classList.contains('still');
 const flip = () => {
   document.documentElement.classList.toggle('still');
@@ -139,44 +139,6 @@ document.querySelectorAll('.pause').forEach(b => b.addEventListener('click', fli
   };
   paint();
   watch($('truss'), v => { if (v && !started) { started = true; w.postMessage({ start: 'form', nx: NX, ny: NY, run: true }); } });
-})();
-
-/* Memory */
-(() => {
-  const S = 72, a = $('truth').getContext('2d', { willReadFrequently: true }), b = $('recall').getContext('2d'), img = b.createImageData(S, S);
-  const w = new Worker('lab.js');
-  let started = false, going = false, finished = false;
-  const scene = () => {
-    const f = (c, fn) => { a.fillStyle = c; a.beginPath(); fn(); a.fill(); };
-    const sky = a.createLinearGradient(0, 0, 0, 50); sky.addColorStop(0, '#16264f'); sky.addColorStop(0.6, '#c9566a'); sky.addColorStop(1, '#ffb259'); a.fillStyle = sky; a.fillRect(0, 0, S, S);
-    f('#fff0c9', () => a.arc(46, 27, 10, 0, 7));
-    f('#5b3a63', () => { a.moveTo(0, 44); a.lineTo(16, 24); a.lineTo(28, 38); a.lineTo(38, 30); a.lineTo(56, 47); a.lineTo(72, 38); a.lineTo(72, 72); a.lineTo(0, 72); });
-    f('#182c40', () => { a.moveTo(0, 54); a.quadraticCurveTo(20, 44, 40, 53); a.quadraticCurveTo(58, 60, 72, 51); a.lineTo(72, 72); a.lineTo(0, 72); });
-    f('#ff5a1f', () => { a.moveTo(16, 58); a.lineTo(22, 50); a.lineTo(28, 58); a.lineTo(28, 65); a.lineTo(16, 65); });
-    f('#ffe9a8', () => a.rect(20, 59, 4, 6));
-  };
-  const study = () => {
-    const d = a.getImageData(0, 0, S, S).data, rgb = new Float32Array(S * S * 3);
-    for (let i = 0; i < S * S; i++) for (let c = 0; c < 3; c++) rgb[i * 3 + c] = d[i * 4 + c] / 255;
-    finished = false; w.postMessage({ rgb, run: true }); going = true;
-  };
-  w.onmessage = ({ data: d }) => {
-    for (let i = 0; i < S * S; i++) { for (let c = 0; c < 3; c++) img.data[i * 4 + c] = d.rgb[i * 3 + c] * 255; img.data[i * 4 + 3] = 255; }
-    b.putImageData(img, 0, 0); finished = d.done;
-    $('memory-read').textContent = `${d.looks.toLocaleString('en')} dots studied. Typical colour error: ${(d.error * 100).toFixed(1)}%.`;
-  };
-  scene();
-  $('forget').onclick = study;
-  $('photo').onchange = async e => {
-    const file = e.target.files[0]; if (!file) return;
-    try { const p = await createImageBitmap(file), s = Math.min(p.width, p.height); a.drawImage(p, (p.width - s) / 2, (p.height - s) / 2, s, s, 0, 0, S, S); study(); }
-    catch { $('memory-read').textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; }
-    e.target.value = '';
-  };
-  watch($('truth'), v => {
-    if (v && !started) { started = true; w.postMessage({ start: 'memory', size: S, seed: seed() }); study(); }
-    else if (started && !finished && v !== going) { going = v; w.postMessage({ run: v }); }
-  });
 })();
 
 /* Enquiries */
