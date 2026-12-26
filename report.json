@@ -1,0 +1,29 @@
+[
+ {
+  "name": "wide",
+  "log": [
+   "Access to fetch at 'https://enquiry.creativexrlabs.com/' from origin 'http://localhost:8000' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+   "FAILED https://enquiry.creativexrlabs.com/",
+   "Failed to load resource: net::ERR_FAILED",
+   "FAILED mailto:steve@creativexrlabs.com?subject=Project%20enquiry%20from%20Test&body=A%20test%20of%20the%20form%0A%0ATest%0Atest%40example.com",
+   "Launched external handler for 'mailto:'."
+  ],
+  "scan": "Done. 23,456 triangles, worked out from 36 pictures.",
+  "form": "We could not send it from here, so your email app should have opened with the message ready. Press send there. If nothing opened, copy the message and send it to steve@creativexrlabs.com.",
+  "wider": 0
+ },
+ {
+  "name": "phone",
+  "log": [
+   "FAILED http://localhost:8000/site/film.mp4",
+   "Access to fetch at 'https://enquiry.creativexrlabs.com/' from origin 'http://localhost:8000' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+   "FAILED https://enquiry.creativexrlabs.com/",
+   "Failed to load resource: net::ERR_FAILED",
+   "FAILED mailto:steve@creativexrlabs.com?subject=Project%20enquiry%20from%20Test&body=A%20test%20of%20the%20form%0A%0ATest%0Atest%40example.com",
+   "Launched external handler for 'mailto:'."
+  ],
+  "scan": "Done. 13,036 triangles, worked out from 36 pictures.",
+  "form": "We could not send it from here, so your email app should have opened with the message ready. Press send there. If nothing opened, copy the message and send it to steve@creativexrlabs.com.",
+  "wider": 0
+ }
+]
